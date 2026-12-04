@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Inventory · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="text-2xl font-semibold tracking-tight">Inventory</h1>
+    <p class="mt-1 text-sm text-slate-500">Receive stock from suppliers or correct counts manually.</p>
+  </div>
+  <a href="/products/new" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Add product</a>
+</div>
+
+{% if low_stock %}
+  <div class="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+    <span class="font-semibold">{{ low_stock|length }} product(s)</span> at or below their reorder level.
+  </div>
+{% endif %}
+
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="card p-5">
+    <h2 class="text-sm font-semibold text-slate-700">Receive stock</h2>
+    <p class="mt-1 text-xs text-slate-500">Increase stock and optionally link a supplier.</p>
+    <form action="/inventory/receive" method="post" class="mt-4 space-y-3">
+      <select name="product_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">Select product…</option>
+        {% for product in products %}
+          <option value="{{ product.id }}">{{ product.name }} ({{ product.sku }}) — {{ product.stock_qty }} in stock</option>
+        {% endfor %}
+      </select>
+      <div class="grid grid-cols-2 gap-3">
+        <input name="quantity" type="number" min="1" value="1" required placeholder="Quantity"
+               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <select name="supplier_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+          <option value="">— supplier —</option>
+          {% for supplier in suppliers %}
+            <option value="{{ supplier.id }}">{{ supplier.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <input name="note" placeholder="Note (optional)"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+      <button type="submit" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">Receive</button>
+    </form>
+  </section>
+
+  <section class="card p-5">
+    <h2 class="text-sm font-semibold text-slate-700">Adjust stock</h2>
+    <p class="mt-1 text-xs text-slate-500">Set the counted quantity and record a reason.</p>
+    <form action="/inventory/adjust" method="post" class="mt-4 space-y-3">
+      <select name="product_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">Select product…</option>
+        {% for product in products %}
+          <option value="{{ product.id }}">{{ product.name }} ({{ product.sku }}) — {{ product.stock_qty }} in stock</option>
+        {% endfor %}
+      </select>
+      <input name="new_quantity" type="number" min="0" value="0" required placeholder="New quantity"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+      <input name="reason" placeholder="Reason (e.g. damaged, recount)"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+      <button type="submit" class="rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">Adjust</button>
+    </form>
+  </section>
+</div>
+
+<section class="card mt-6 overflow-hidden">
+  <div class="border-b border-slate-100 px-5 py-4">
+    <h2 class="text-sm font-semibold text-slate-700">Stock levels</h2>
+  </div>
+  <table class="w-full text-sm">
+    <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-400">
+      <tr>
+        <th class="px-5 py-2">Product</th>
+        <th class="px-5 py-2">SKU</th>
+        <th class="px-5 py-2 text-right">Stock</th>
+        <th class="px-5 py-2 text-right">Reorder</th>
+        <th class="px-5 py-2">Status</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for product in products %}
+        <tr class="hover:bg-slate-50">
+          <td class="px-5 py-2 font-medium text-slate-800">{{ product.name }}</td>
+          <td class="px-5 py-2 font-mono text-xs text-slate-500">{{ product.sku }}</td>
+          <td class="px-5 py-2 text-right">{{ product.stock_qty }}</td>
+          <td class="px-5 py-2 text-right text-slate-500">{{ product.reorder_level }}</td>
+          <td class="px-5 py-2">
+            {% if product.stock_qty == 0 %}
+              <span class="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-800">Out of stock</span>
+            {% elif product.is_low_stock %}
+              <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Low</span>
+            {% else %}
+              <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">OK</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="px-5 py-10 text-center text-sm text-slate-400">No products yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card mt-6 overflow-hidden">
+  <div class="border-b border-slate-100 px-5 py-4">
+    <h2 class="text-sm font-semibold text-slate-700">Recent stock movements</h2>
+  </div>
+  <table class="w-full text-sm">
+    <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-400">
+      <tr>
+        <th class="px-5 py-2">When</th>
+        <th class="px-5 py-2">Product</th>
+        <th class="px-5 py-2">Type</th>
+        <th class="px-5 py-2 text-right">Change</th>
+        <th class="px-5 py-2">Reason</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for movement in movements %}
+        <tr>
+          <td class="px-5 py-2 text-slate-500">{{ movement.created_at.strftime('%d %b %H:%M') }}</td>
+          <td class="px-5 py-2 text-slate-700">{{ movement.product.name }}</td>
+          <td class="px-5 py-2">
+            <span class="rounded-full px-2 py-0.5 text-xs font-medium capitalize
+              {% if movement.movement_type == 'receive' %}bg-emerald-100 text-emerald-800
+              {% elif movement.movement_type == 'sale' %}bg-rose-100 text-rose-800
+              {% else %}bg-slate-200 text-slate-600{% endif %}">
+              {{ movement.movement_type }}
+            </span>
+          </td>
+          <td class="px-5 py-2 text-right font-medium {{ 'text-emerald-700' if movement.quantity_delta > 0 else 'text-rose-700' }}">
+            {{ '+' if movement.quantity_delta > 0 else '' }}{{ movement.quantity_delta }}
+          </td>
+          <td class="px-5 py-2 text-slate-500">{{ movement.reason or '—' }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="px-5 py-10 text-center text-sm text-slate-400">No stock movements yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

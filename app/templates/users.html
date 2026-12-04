@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Users · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold tracking-tight">Users</h1>
+  <p class="mt-1 text-sm text-slate-500">Administrators can manage the whole store; staff can sell and edit records.</p>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-3">
+  <section class="card p-5 lg:col-span-2 lg:order-1">
+    <h2 class="text-sm font-semibold text-slate-700">Team</h2>
+    <table class="mt-3 w-full text-sm">
+      <thead>
+        <tr class="text-left text-xs uppercase tracking-wide text-slate-400">
+          <th class="pb-2">Name</th>
+          <th class="pb-2">Email</th>
+          <th class="pb-2">Role</th>
+          <th class="pb-2">Status</th>
+          <th class="pb-2 text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for member in users %}
+          <tr>
+            <td class="py-2 font-medium text-slate-800">{{ member.name }}</td>
+            <td class="py-2 text-slate-500">{{ member.email }}</td>
+            <td class="py-2">
+              <form action="/users/{{ member.id }}/role" method="post" class="flex items-center gap-1">
+                <select name="role" class="rounded border border-slate-300 px-2 py-1 text-xs">
+                  <option value="staff" {% if member.role == 'staff' %}selected{% endif %}>staff</option>
+                  <option value="admin" {% if member.role == 'admin' %}selected{% endif %}>admin</option>
+                </select>
+                <button type="submit" class="text-xs font-medium text-emerald-700 hover:underline">Save</button>
+              </form>
+            </td>
+            <td class="py-2">
+              {% if member.is_active %}
+                <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">active</span>
+              {% else %}
+                <span class="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600">disabled</span>
+              {% endif %}
+            </td>
+            <td class="py-2 text-right">
+              {% if member.id != user.id %}
+                <form action="/users/{{ member.id }}/toggle" method="post">
+                  <button type="submit" class="text-xs font-medium text-slate-500 hover:underline">
+                    {{ 'Disable' if member.is_active else 'Enable' }}
+                  </button>
+                </form>
+              {% else %}
+                <span class="text-xs text-slate-400">you</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <aside class="card p-5 lg:order-2">
+    <h2 class="text-sm font-semibold text-slate-700">Add a user</h2>
+    <form action="/users" method="post" class="mt-4 space-y-3">
+      <input name="name" placeholder="Full name" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+      <input name="email" type="email" placeholder="Email" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+      <input name="password" type="password" placeholder="Password (min 6)" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+      <select name="role" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="staff">staff</option>
+        <option value="admin">admin</option>
+      </select>
+      <button type="submit" class="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">Create user</button>
+    </form>
+  </aside>
+</div>
+{% endblock %}
