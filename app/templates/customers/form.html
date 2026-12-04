@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if customer else 'New' }} customer · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold tracking-tight">{{ 'Edit customer' if customer else 'New customer' }}</h1>
+  <p class="mt-1 text-sm text-slate-500">Customer details are optional beyond the name.</p>
+</div>
+
+{% if error %}
+  <div class="mb-5 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{{ error }}</div>
+{% endif %}
+
+<form method="post" action="{{ '/customers/' ~ customer.id if customer else '/customers' }}" class="card p-6">
+  <div class="grid gap-5 sm:grid-cols-2">
+    <div class="sm:col-span-2">
+      <label class="mb-1 block text-sm font-medium text-slate-700">Name</label>
+      <input name="name" required value="{{ form.get('name', '') }}"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200">
+    </div>
+    <div>
+      <label class="mb-1 block text-sm font-medium text-slate-700">Email</label>
+      <input name="email" type="email" value="{{ form.get('email', '') }}"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    </div>
+    <div>
+      <label class="mb-1 block text-sm font-medium text-slate-700">Phone</label>
+      <input name="phone" value="{{ form.get('phone', '') }}"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    </div>
+    <div class="sm:col-span-2">
+      <label class="mb-1 block text-sm font-medium text-slate-700">Address</label>
+      <input name="address" value="{{ form.get('address', '') }}"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    </div>
+  </div>
+
+  <div class="mt-6 flex items-center gap-3">
+    <button type="submit" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
+      {{ 'Save changes' if customer else 'Create customer' }}
+    </button>
+    <a href="/customers" class="text-sm font-medium text-slate-500 hover:underline">Cancel</a>
+  </div>
+</form>
+{% endblock %}
