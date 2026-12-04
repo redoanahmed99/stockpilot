@@ -705,7 +705,17 @@ stateDiagram-v2
 4. Mark paid → reports update (revenue, best sellers).
 5. `/docs` → try `GET /api/products` from Swagger.
 
-> Capture screenshots into `docs/screenshots/` and reference them here for submission.
+The application screens (01–08) are committed in `docs/screenshots/` and can be regenerated
+with `python scripts/capture_screenshots.py`. The GitHub UI evidence (09–10) is captured from
+the Actions tab and PR threads #10 and #8.
+
+| Dashboard | New sale with a 10% discount |
+| --- | --- |
+| ![Dashboard](screenshots/02-dashboard.png) | ![New sale](screenshots/05-sale-new.png) |
+
+| Reports | Swagger UI |
+| --- | --- |
+| ![Reports](screenshots/07-reports.png) | ![Swagger](screenshots/08-swagger.png) |
 
 ---
 
