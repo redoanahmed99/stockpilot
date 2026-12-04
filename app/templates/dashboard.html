@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="text-2xl font-semibold tracking-tight">Dashboard</h1>
+    <p class="mt-1 text-sm text-slate-500">Store health at a glance.</p>
+  </div>
+  <div class="flex gap-2">
+    <a href="/sales/new" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">New sale</a>
+    <a href="/products/new" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Add product</a>
+  </div>
+</div>
+
+<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+  <div class="card p-5">
+    <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Paid revenue</p>
+    <p class="mt-2 text-2xl font-semibold tracking-tight">{{ summary.revenue_cents | money }}</p>
+  </div>
+  <div class="card p-5">
+    <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Invoices</p>
+    <p class="mt-2 text-2xl font-semibold tracking-tight">{{ summary.invoice_count }}</p>
+    <p class="mt-1 text-xs text-amber-600">{{ summary.unpaid_count }} unpaid</p>
+  </div>
+  <div class="card p-5">
+    <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Low stock</p>
+    <p class="mt-2 text-2xl font-semibold tracking-tight">{{ summary.low_stock_count }}</p>
+    <p class="mt-1 text-xs text-slate-500">of {{ summary.product_count }} products</p>
+  </div>
+  <div class="card p-5">
+    <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Customers</p>
+    <p class="mt-2 text-2xl font-semibold tracking-tight">{{ summary.customer_count }}</p>
+  </div>
+</div>
+
+<div class="mt-6 grid gap-6 lg:grid-cols-3">
+  <section class="card p-5 lg:col-span-2">
+    <div class="flex items-center justify-between">
+      <h2 class="text-sm font-semibold text-slate-700">Revenue — last 14 days</h2>
+      <span class="text-xs text-slate-400">paid invoices</span>
+    </div>
+    <div class="mt-6 flex h-44 items-end gap-1">
+      {% for point in revenue_series %}
+        {% set height = ((point.cents / max_revenue) * 100) | round(1) %}
+        <div class="group flex flex-1 flex-col items-center justify-end" title="{{ point.label }}: {{ point.cents | money }}">
+          <div class="w-full rounded-t bg-emerald-500/80 transition group-hover:bg-emerald-600"
+               style="height: {{ [height, 2] | max }}%"></div>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="mt-2 flex gap-1">
+      {% for point in revenue_series %}
+        <span class="flex-1 text-center text-[9px] leading-tight text-slate-400">{{ point.label.split(' ')[0] }}</span>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card flex flex-col p-5">
+    <div class="flex items-center justify-between">
+      <h2 class="text-sm font-semibold text-slate-700">Notifications</h2>
+      {% if notifications %}
+        <form action="/notifications/read" method="post">
+          <button type="submit" class="text-xs font-medium text-emerald-700 hover:underline">Mark read</button>
+        </form>
+      {% endif %}
+    </div>
+    <ul class="mt-3 flex-1 space-y-3">
+      {% for note in notifications %}
+        <li class="rounded-lg border px-3 py-2 text-xs
+                   {% if note.level == 'warning' %}border-amber-200 bg-amber-50 text-amber-800{% else %}border-slate-200 bg-slate-50 text-slate-600{% endif %}">
+          {{ note.message }}
+        </li>
+      {% else %}
+        <li class="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-xs text-slate-400">
+          No notifications yet. Low-stock events will appear here.
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+<div class="mt-6 grid gap-6 lg:grid-cols-2">
+  <section class="card p-5">
+    <h2 class="text-sm font-semibold text-slate-700">Top products</h2>
+    <table class="mt-3 w-full text-sm">
+      <thead>
+        <tr class="text-left text-xs uppercase tracking-wide text-slate-400">
+          <th class="pb-2">Product</th>
+          <th class="pb-2 text-right">Qty</th>
+          <th class="pb-2 text-right">Revenue</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for row in top_products %}
+          <tr>
+            <td class="py-2 text-slate-700">{{ row.name }}</td>
+            <td class="py-2 text-right text-slate-500">{{ row.quantity }}</td>
+            <td class="py-2 text-right font-medium">{{ row.revenue_cents | money }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="3" class="py-6 text-center text-sm text-slate-400">No paid sales yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card p-5">
+    <div class="flex items-center justify-between">
+      <h2 class="text-sm font-semibold text-slate-700">Low stock</h2>
+      <a href="/inventory" class="text-xs font-medium text-emerald-700 hover:underline">Manage</a>
+    </div>
+    <ul class="mt-3 divide-y divide-slate-100">
+      {% for product in low_stock %}
+        <li class="flex items-center justify-between py-2 text-sm">
+          <span class="text-slate-700">{{ product.name }}</span>
+          <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+            {{ product.stock_qty }} / reorder {{ product.reorder_level }}
+          </span>
+        </li>
+      {% else %}
+        <li class="py-6 text-center text-sm text-slate-400">All products are above their reorder level.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+<section class="card mt-6 overflow-hidden">
+  <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+    <h2 class="text-sm font-semibold text-slate-700">Recent invoices</h2>
+    <a href="/sales" class="text-xs font-medium text-emerald-700 hover:underline">View all</a>
+  </div>
+  <table class="w-full text-sm">
+    <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-400">
+      <tr>
+        <th class="px-5 py-2">Number</th>
+        <th class="px-5 py-2">Customer</th>
+        <th class="px-5 py-2">Date</th>
+        <th class="px-5 py-2">Status</th>
+        <th class="px-5 py-2 text-right">Total</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for invoice in recent_invoices %}
+        <tr class="hover:bg-slate-50">
+          <td class="px-5 py-2 font-medium">
+            <a href="/sales/{{ invoice.id }}" class="text-emerald-700 hover:underline">{{ invoice.number }}</a>
+          </td>
+          <td class="px-5 py-2 text-slate-600">{{ invoice.customer.name if invoice.customer else 'Walk-in' }}</td>
+          <td class="px-5 py-2 text-slate-500">{{ invoice.created_at.strftime('%d %b %Y') }}</td>
+          <td class="px-5 py-2">
+            <span class="rounded-full px-2 py-0.5 text-xs font-medium
+              {% if invoice.status == 'paid' %}bg-emerald-100 text-emerald-800
+              {% elif invoice.status == 'unpaid' %}bg-amber-100 text-amber-800
+              {% else %}bg-slate-200 text-slate-600{% endif %}">
+              {{ invoice.status }}
+            </span>
+          </td>
+          <td class="px-5 py-2 text-right font-medium">{{ invoice.total_cents | money }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="px-5 py-8 text-center text-sm text-slate-400">No invoices yet. Create your first sale.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
