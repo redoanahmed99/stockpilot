@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Sales · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="text-2xl font-semibold tracking-tight">Sales &amp; Invoices</h1>
+    <p class="mt-1 text-sm text-slate-500">Every sale moves stock and records a document.</p>
+  </div>
+  <a href="/sales/new" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">New sale</a>
+</div>
+
+<section class="card overflow-hidden">
+  <table class="w-full text-sm">
+    <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-400">
+      <tr>
+        <th class="px-4 py-2">Number</th>
+        <th class="px-4 py-2">Customer</th>
+        <th class="px-4 py-2">Date</th>
+        <th class="px-4 py-2">Status</th>
+        <th class="px-4 py-2 text-right">Total</th>
+        <th class="px-4 py-2 text-right">Actions</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for invoice in invoices %}
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-2 font-medium">
+            <a href="/sales/{{ invoice.id }}" class="text-emerald-700 hover:underline">{{ invoice.number }}</a>
+          </td>
+          <td class="px-4 py-2 text-slate-600">{{ invoice.customer.name if invoice.customer else 'Walk-in' }}</td>
+          <td class="px-4 py-2 text-slate-500">{{ invoice.created_at.strftime('%d %b %Y %H:%M') }}</td>
+          <td class="px-4 py-2">
+            <span class="rounded-full px-2 py-0.5 text-xs font-medium
+              {% if invoice.status == 'paid' %}bg-emerald-100 text-emerald-800
+              {% elif invoice.status == 'unpaid' %}bg-amber-100 text-amber-800
+              {% else %}bg-slate-200 text-slate-600{% endif %}">
+              {{ invoice.status }}
+            </span>
+          </td>
+          <td class="px-4 py-2 text-right font-medium">{{ invoice.total_cents | money }}</td>
+          <td class="px-4 py-2 text-right">
+            <a href="/sales/{{ invoice.id }}" class="text-xs font-medium text-emerald-700 hover:underline">View</a>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="px-4 py-10 text-center text-sm text-slate-400">No invoices yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
