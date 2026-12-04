@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}New sale · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold tracking-tight">New sale</h1>
+  <p class="mt-1 text-sm text-slate-500">Pick products, apply an optional discount, then create the invoice.</p>
+</div>
+
+{% if error %}
+  <div class="mb-5 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{{ error }}</div>
+{% endif %}
+
+<form method="post" action="/sales" id="sale-form" class="grid gap-6 lg:grid-cols-3">
+  <div class="card space-y-4 p-5 lg:col-span-2">
+    <div>
+      <label class="mb-1 block text-sm font-medium text-slate-700">Customer</label>
+      <select name="customer_id" id="customer_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">Walk-in customer</option>
+        {% for customer in customers %}
+          <option value="{{ customer.id }}">{{ customer.name }}{% if customer.phone %} — {{ customer.phone }}{% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
+      <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Add a line item</p>
+      <div class="flex flex-col gap-2 sm:flex-row">
+        <select id="product-select" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+          <option value="">Select product…</option>
+          {% for product in products %}
+            <option value="{{ product.id }}"
+                    data-name="{{ product.name }}"
+                    data-price="{{ product.price_cents }}"
+                    data-stock="{{ product.stock_qty }}">
+              {{ product.name }} — {{ product.price_cents | money }} ({{ product.stock_qty }} in stock)
+            </option>
+          {% endfor %}
+        </select>
+        <input id="quantity" type="number" min="1" value="1"
+               class="w-24 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <button type="button" id="add-item"
+                class="rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">
+          Add
+        </button>
+      </div>
+    </div>
+
+    <div class="overflow-hidden rounded-lg border border-slate-200">
+      <table class="w-full text-sm">
+        <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-400">
+          <tr>
+            <th class="px-4 py-2">Product</th>
+            <th class="px-4 py-2 text-right">Unit</th>
+            <th class="px-4 py-2 text-right">Qty</th>
+            <th class="px-4 py-2 text-right">Line total</th>
+            <th class="px-4 py-2"></th>
+          </tr>
+        </thead>
+        <tbody id="cart-body" class="divide-y divide-slate-100"></tbody>
+      </table>
+      <p id="cart-empty" class="px-4 py-6 text-center text-sm text-slate-400">No items added yet.</p>
+    </div>
+    <input type="hidden" name="items_json" id="items_json" value="[]">
+  </div>
+
+  <aside class="card space-y-4 p-5">
+    <h2 class="text-sm font-semibold text-slate-700">Discount</h2>
+    <div>
+      <label class="mb-1 block text-xs font-medium text-slate-500">Type</label>
+      <select name="discount_kind" id="discount_kind" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="none">No discount</option>
+        <option value="percentage">Percentage (%)</option>
+        <option value="flat">Flat amount (৳)</option>
+        <option value="seasonal">Seasonal (%)</option>
+      </select>
+    </div>
+    <div>
+      <label class="mb-1 block text-xs font-medium text-slate-500">Value</label>
+      <input name="discount_value" id="discount_value" type="number" min="0" step="0.01" value="0"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    </div>
+
+    <div class="rounded-lg bg-slate-50 p-4 text-sm">
+      <div class="flex justify-between py-1 text-slate-500"><span>Subtotal</span><span id="preview-subtotal">৳0.00</span></div>
+      <div class="flex justify-between py-1 text-slate-500"><span>Discount</span><span id="preview-discount">৳0.00</span></div>
+      <div class="flex justify-between border-t border-slate-200 py-1 text-slate-500"><span>Tax</span><span id="preview-tax">৳0.00</span></div>
+      <div class="flex justify-between border-t border-slate-200 pt-2 font-semibold text-slate-800"><span>Total</span><span id="preview-total">৳0.00</span></div>
+      <p class="mt-2 text-[11px] text-slate-400">Tax is applied by the server using the configured VAT rate.</p>
+    </div>
+
+    <button type="submit" id="create-invoice"
+            class="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">
+      Create invoice
+    </button>
+    <a href="/sales" class="block text-center text-sm font-medium text-slate-500 hover:underline">Cancel</a>
+  </aside>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/sales.js"></script>
+{% endblock %}
