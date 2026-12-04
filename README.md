@@ -1,6 +1,6 @@
 # StockPilot
 
-**Inventory & billing, made simple** — a full-stack Python web application built for
+**Inventory & billing for small shops, made simple** — a full-stack Python web application built for
 **CSE 3206 Software Engineering** (CO4 Reflection Essay).
 
 StockPilot lets a small retailer track products and stock, record supplier deliveries,
