@@ -17,6 +17,13 @@ from ..patterns.repositories import (
 
 
 class ReportService:
+    """Server-side reporting boundary.
+
+    Revenue, best-seller and low-stock figures are aggregated here rather than in
+    the templates: the rules stay unit-testable (``tests/test_reports.py``) and are
+    reused by both the HTML pages and the JSON API.
+    """
+
     def __init__(self, db: Session) -> None:
         self.db = db
         self.invoices = InvoiceRepository(db)
