@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if product else 'New' }} product · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold tracking-tight">{{ 'Edit product' if product else 'New product' }}</h1>
+  <p class="mt-1 text-sm text-slate-500">Prices are entered in BDT; the app stores integer cents internally.</p>
+</div>
+
+{% if error %}
+  <div class="mb-5 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{{ error }}</div>
+{% endif %}
+
+<form method="post" action="{{ '/products/' ~ product.id if product else '/products' }}" class="card p-6">
+  <div class="grid gap-5 sm:grid-cols-2">
+    <div>
+      <label class="mb-1 block text-sm font-medium text-slate-700">SKU</label>
+      <input name="sku" required value="{{ form.get('sku', '') }}"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200">
+    </div>
+    <div>
+      <label class="mb-1 block text-sm font-medium text-slate-700">Name</label>
+      <input name="name" required value="{{ form.get('name', '') }}"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200">
+    </div>
+    <div>
+      <label class="mb-1 block text-sm font-medium text-slate-700">Category</label>
+      <select name="category_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">— none —</option>
+        {% for category in categories %}
+          <option value="{{ category.id }}" {% if form.get('category_id')|string == category.id|string %}selected{% endif %}>{{ category.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="mb-1 block text-sm font-medium text-slate-700">Supplier</label>
+      <select name="supplier_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">— none —</option>
+        {% for supplier in suppliers %}
+          <option value="{{ supplier.id }}" {% if form.get('supplier_id')|string == supplier.id|string %}selected{% endif %}>{{ supplier.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="mb-1 block text-sm font-medium text-slate-700">Selling price (৳)</label>
+      <input name="price" type="number" min="0" step="0.01" required value="{{ form.get('price', '0.00') }}"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    </div>
+    <div>
+      <label class="mb-1 block text-sm font-medium text-slate-700">Cost price (৳)</label>
+      <input name="cost" type="number" min="0" step="0.01" value="{{ form.get('cost', '0.00') }}"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    </div>
+    <div>
+      <label class="mb-1 block text-sm font-medium text-slate-700">Stock quantity</label>
+      <input name="stock_qty" type="number" min="0" value="{{ form.get('stock_qty', '0') }}"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    </div>
+    <div>
+      <label class="mb-1 block text-sm font-medium text-slate-700">Reorder level</label>
+      <input name="reorder_level" type="number" min="0" value="{{ form.get('reorder_level', '10') }}"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    </div>
+  </div>
+
+  <div class="mt-6 flex items-center gap-3">
+    <button type="submit" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
+      {{ 'Save changes' if product else 'Create product' }}
+    </button>
+    <a href="/products" class="text-sm font-medium text-slate-500 hover:underline">Cancel</a>
+  </div>
+</form>
+{% endblock %}
