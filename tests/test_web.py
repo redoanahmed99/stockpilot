@@ -36,6 +36,12 @@ class TestAuthFlow:
         assert response.status_code == 401
         assert "Invalid email or password" in response.text
 
+    def test_bad_login_does_not_start_a_session(self, client):
+        _login(client, password="wrong")
+        dashboard = client.get("/", follow_redirects=False)
+        assert dashboard.status_code == 303
+        assert "/login" in dashboard.headers["location"]
+
     def test_good_login_and_dashboard(self, client):
         response = _login(client)
         assert response.status_code == 303
