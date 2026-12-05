@@ -213,7 +213,7 @@ assignment evidence.
 
 | Document | Purpose |
 | --- | --- |
-| [`docs/submission/StockPilot_Lab_Report.pdf`](docs/submission/StockPilot_Lab_Report.pdf) | Final lab report (PDF, 34 pages) |
+| [`docs/submission/StockPilot_Lab_Report.pdf`](docs/submission/StockPilot_Lab_Report.pdf) | Final lab report (PDF, 15 pages) |
 | [`docs/submission/StockPilot_Lab_Report.docx`](docs/submission/StockPilot_Lab_Report.docx) | Editable lab report (DOCX) |
 | [`docs/REPORT.md`](docs/REPORT.md) | Full engineering report (SDLC, architecture, patterns, UML, testing) |
 | [`docs/LEARNING_LOG.md`](docs/LEARNING_LOG.md) | Weekly learning log |

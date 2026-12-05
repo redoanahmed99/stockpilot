@@ -35,7 +35,7 @@ ACCENT = RGBColor(0x2E, 0x74, 0xB5)
 GREY = RGBColor(0x59, 0x59, 0x59)
 BODY_FONT = "Times New Roman"
 MONO_FONT = "Consolas"
-CONTENT_WIDTH = 6.27
+CONTENT_WIDTH = 6.47
 
 # The table of contents is static so the build never depends on Word field
 # updates. Page numbers come from a first PDF pass (see export_lab_report.ps1);
@@ -88,7 +88,7 @@ def add_rich(paragraph, text: str, size: float = 11, color: RGBColor | None = No
             _set_font(run, size, bold=bold, color=color, italic=italic)
 
 
-def para(text: str = "", size: float = 11, align=None, space_after: float = 6,
+def para(text: str = "", size: float = 10.5, align=None, space_after: float = 4,
          space_before: float = 0, first_line: float | None = None,
          color: RGBColor | None = None, bold: bool = False,
          italic: bool = False, keep_next: bool = False) -> object:
@@ -96,7 +96,7 @@ def para(text: str = "", size: float = 11, align=None, space_after: float = 6,
     pf = p.paragraph_format
     pf.space_after = Pt(space_after)
     pf.space_before = Pt(space_before)
-    pf.line_spacing = 1.15
+    pf.line_spacing = 1.08
     if first_line is not None:
         pf.first_line_indent = Inches(first_line)
     if align is not None:
@@ -122,10 +122,10 @@ def numbered(text: str, size: float = 11) -> None:
     add_rich(p, text, size=size)
 
 
-def h1(text: str) -> None:
+def h1(text: str, new_page: bool = False) -> None:
     HEADINGS.append(text)
     p = doc.add_heading(text, level=1)
-    p.paragraph_format.page_break_before = True
+    p.paragraph_format.page_break_before = new_page
 
 
 def h2(text: str) -> None:
@@ -167,7 +167,7 @@ def _no_borders(table) -> None:
     tbl_pr.append(borders)
 
 
-def table(headers, rows, widths, font_size: float = 8.5, header_fill: str = "1F3864",
+def table(headers, rows, widths, font_size: float = 8.2, header_fill: str = "1F3864",
           zebra: bool = True, align_center_cols: set[int] | None = None) -> None:
     align_center_cols = align_center_cols or set()
     t = doc.add_table(rows=1, cols=len(headers))
@@ -249,7 +249,7 @@ def callout(text: str) -> None:
     para("", space_after=2)
 
 
-def figure(path: Path, caption: str, width: float = 6.1) -> None:
+def figure(path: Path, caption: str, width: float = 5.4) -> None:
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_before = Pt(6)
@@ -264,9 +264,9 @@ def figure(path: Path, caption: str, width: float = 6.1) -> None:
 
 
 def figure_grid(items: list[tuple[Path, str]], width: float = 2.95,
-                caption_size: float = 8.0) -> None:
-    rows = (len(items) + 1) // 2
-    t = doc.add_table(rows=rows, cols=2)
+                caption_size: float = 8.0, cols: int = 2) -> None:
+    rows = (len(items) + cols - 1) // cols
+    t = doc.add_table(rows=rows, cols=cols)
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
     t.autofit = False
     _no_borders(t)
@@ -275,8 +275,8 @@ def figure_grid(items: list[tuple[Path, str]], width: float = 2.95,
         tr_pr = row._tr.get_or_add_trPr()
         tr_pr.append(OxmlElement("w:cantSplit"))
     for idx, (path, caption) in enumerate(items):
-        cell = t.cell(idx // 2, idx % 2)
-        cell.width = Inches(3.1)
+        cell = t.cell(idx // cols, idx % cols)
+        cell.width = Inches(CONTENT_WIDTH / cols - 0.08)
         p = cell.paragraphs[0]
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p.paragraph_format.space_after = Pt(2)
@@ -324,24 +324,24 @@ core.keywords = "software engineering, design patterns, FastAPI, OpenAPI, Git, T
 section = doc.sections[0]
 section.page_width = Mm(210)
 section.page_height = Mm(297)
-section.left_margin = Inches(1.0)
-section.right_margin = Inches(1.0)
-section.top_margin = Inches(0.9)
-section.bottom_margin = Inches(0.85)
-section.header_distance = Inches(0.45)
-section.footer_distance = Inches(0.4)
+section.left_margin = Inches(0.9)
+section.right_margin = Inches(0.9)
+section.top_margin = Inches(0.8)
+section.bottom_margin = Inches(0.75)
+section.header_distance = Inches(0.4)
+section.footer_distance = Inches(0.35)
 section.different_first_page_header_footer = True
 
 normal = doc.styles["Normal"]
 normal.font.name = BODY_FONT
 normal._element.rPr.rFonts.set(qn("w:eastAsia"), BODY_FONT)
-normal.font.size = Pt(11)
-normal.paragraph_format.space_after = Pt(6)
+normal.font.size = Pt(10.5)
+normal.paragraph_format.space_after = Pt(4)
 
 heading_specs = {
-    "Heading 1": (14, NAVY, 16, 8),
-    "Heading 2": (12, ACCENT, 12, 4),
-    "Heading 3": (11, NAVY, 8, 3),
+    "Heading 1": (13, NAVY, 14, 6),
+    "Heading 2": (11, ACCENT, 9, 3),
+    "Heading 3": (10.5, NAVY, 6, 2),
 }
 for style_name, (size, color, before, after) in heading_specs.items():
     st = doc.styles[style_name]
@@ -481,7 +481,7 @@ doc.add_page_break()
 # --------------------------------------------------------------------------- #
 p = doc.add_paragraph()
 p.paragraph_format.space_after = Pt(10)
-add_rich(p, "Table of Contents", size=16, bold=True, color=NAVY)
+add_rich(p, "Table of Contents", size=15, bold=True, color=NAVY)
 
 for level, title in TOC_ENTRIES:
     p = doc.add_paragraph()
@@ -499,33 +499,6 @@ for level, title in TOC_ENTRIES:
     _set_font(run, 10 if level == 1 else 9.5, bold=level == 1,
               color=NAVY if level == 1 else None)
 
-p = doc.add_paragraph()
-p.paragraph_format.space_before = Pt(14)
-add_rich(p, "List of Figures", size=13, bold=True, color=NAVY)
-for line in [
-    "Figure 1.1  Dashboard with KPIs, revenue trend and low-stock alerts",
-    "Figure 2.1  Login and product catalogue",
-    "Figure 2.2  Inventory management and new sale with a 10% discount",
-    "Figure 2.3  Invoice detail and reports",
-    "Figure 2.4  OpenAPI / Swagger UI",
-    "Figure 3.1  Incremental delivery plan",
-    "Figure 4.1  Layered architecture",
-    "Figure 4.2  Entity-relationship diagram",
-    "Figure 4.3  UML class diagram",
-    "Figure 4.4  Sequence diagram: creating an invoice",
-    "Figure 4.5  Invoice lifecycle",
-    "Figure 4.6  Observer flow for low-stock notifications",
-    "Figure 6.1  Accepted review on PR #10",
-    "Figure 6.2  Rejected/revised review on PR #8",
-    "Figure 6.3  Merge-conflict resolution note on PR #14",
-    "Figure 6.4  GitHub releases v1.0.0 and v1.0.1",
-    "Figure 8.1  Green CI run on main",
-]:
-    p = doc.add_paragraph()
-    p.paragraph_format.space_after = Pt(1)
-    p.paragraph_format.left_indent = Inches(0.2)
-    add_rich(p, line, size=9.5)
-
 doc.add_page_break()
 
 
@@ -534,73 +507,31 @@ doc.add_page_break()
 # --------------------------------------------------------------------------- #
 h1("1. Introduction")
 
-h2("1.1 Background and Project Context")
 para(
-    "A neighbourhood shop in Bangladesh usually tracks stock in a paper ledger and bills "
-    "customers on handwritten slips. The approach is familiar, but it produces four recurring "
-    "problems: nobody knows the real stock quantity until a physical count; discounts and VAT "
-    "are calculated by hand and applied inconsistently; there is no reliable history of what was "
-    "sold, to whom, or by whom; and the owner cannot answer basic questions such as \"what sells "
-    "best?\" or \"what should I reorder?\"."
+    "A neighbourhood shop usually tracks stock in a paper ledger and bills customers on handwritten "
+    "slips. The approach is familiar but produces four recurring problems: nobody knows the real stock "
+    "quantity, discounts and VAT are computed by hand, there is no reliable sales history, and the owner "
+    "cannot see what sells best or what to reorder."
 )
 para(
-    "**StockPilot** is a server-rendered web application that replaces that ledger with a small, "
-    "coherent inventory and billing system. A shopkeeper can maintain a product catalogue, receive "
-    "stock from suppliers, record stock adjustments, invoice walk-in or registered customers, apply "
-    "a discount, charge VAT, mark invoices paid or void, and review simple sales reports. The system "
-    "supports two roles (Admin and Staff) and stores everything in a persistent SQLite database."
+    "**StockPilot** replaces that ledger with a small inventory and billing system for one shop. It is a "
+    "server-rendered FastAPI application with SQLAlchemy and SQLite, two roles (Admin and Staff), six "
+    "functional modules, integer-cent money and a documented JSON API. Everything persists across restarts."
 )
-para(
-    "The application is deliberately small enough to demonstrate engineering discipline rather than "
-    "feature volume. It is built as a full Software Development Lifecycle (SDLC) exercise: requirements, "
-    "process model, architecture, design patterns, test-driven implementation, continuous integration, "
-    "configuration management, and a documented API. Money is stored as integer cents, and stock changes "
-    "only through recorded movements, so the two business invariants of the domain stay true."
-)
-figure(SHOTS / "02-dashboard.png",
-       "Figure 1.1: StockPilot dashboard showing revenue, invoice counts, low-stock alerts and recent sales.",
-       width=6.15)
 
-h2("1.2 Project Objectives")
+para("**Objectives**", space_after=2)
 for item in [
-    "Replace the paper ledger with persistent, queryable records that survive an application restart.",
-    "Keep stock accurate through every sale, delivery, adjustment and void, with a complete audit trail.",
-    "Bill correctly and reproducibly using integer-cent money, discount strategies and a configurable VAT rate.",
-    "Enforce Admin and Staff capabilities on the server, not only in the user interface.",
-    "Give the owner basic insight through a dashboard and reports (revenue, best sellers, category mix, low stock).",
-    "Build the system so it can grow: a layered codebase, five design patterns, a documented JSON API and automated tests.",
-    "Practise the full SDLC and the required Git/GitHub collaboration workflow, including reviews and a merge conflict.",
+    "Replace paper records with persistent, queryable data.",
+    "Keep stock accurate through sales, deliveries, adjustments and voids, with an audit trail.",
+    "Bill reproducibly with integer cents, discount strategies and a configurable 5% VAT.",
+    "Enforce Admin/Staff rights on the server and give the owner simple sales reports.",
+    "Practise the full SDLC, five design patterns, automated tests and a real Git/GitHub workflow.",
 ]:
     bullet(item)
 
-h2("1.3 Scope")
-para(
-    "The prototype targets a **single small shop**. It includes authentication and user management, "
-    "the product/category/supplier catalogue, inventory receiving and adjustment, customer records, "
-    "sales and invoicing, and dashboard/reporting. It also exposes a read/write JSON API so the same "
-    "domain logic can serve a future mobile client."
-)
-table(
-    ["In scope", "Explicitly out of scope"],
-    [
-        ["Admin/Staff login, sessions and role checks", "Multi-branch or multi-tenant operation"],
-        ["Product, category and supplier management", "Payment-gateway integration"],
-        ["Stock receive, adjust and movement history", "Barcode hardware and a mobile app"],
-        ["Customer records and search", "Accounting-grade double-entry ledger"],
-        ["Invoices with discounts, VAT, paid and void", "Payroll, purchasing and full ERP workflows"],
-        ["Dashboard, reports and low-stock notifications", "Email/SMS delivery (the observer seam is ready)"],
-        ["OpenAPI/Swagger documentation", "Asynchronous event processing"],
-    ],
-    widths=[3.1, 3.17],
-    font_size=9,
-)
-para("", space_after=4)
-para(
-    "Naming the non-goals up front keeps the design honest: this is a defensible coursework prototype, "
-    "not a commercial ERP. It also explains why some integrations are represented by a deliberate seam "
-    "rather than a finished feature.",
-    size=10,
-)
+para("**Scope.** The prototype covers authentication, catalogue, inventory, customers, invoicing and "
+     "reporting for a single shop. Multi-branch operation, payment gateways, barcode hardware and a mobile "
+     "app are explicitly out of scope; the JSON API is the seam for a future client.", space_before=6)
 
 
 # --------------------------------------------------------------------------- #
@@ -608,113 +539,83 @@ para(
 # --------------------------------------------------------------------------- #
 h1("2. Requirements Analysis")
 
-h2("2.1 Stakeholders and Users")
+h2("2.1 Functional Requirements")
 para(
-    "The **shop owner/administrator** is the primary stakeholder. The owner manages users, products, "
-    "suppliers and settings, and needs reports that answer commercial questions. The **staff member or "
-    "cashier** performs day-to-day stock receiving and billing but must not reach administrative pages. "
-    "**Customers** are represented as records on invoices; they do not log in to this version. The "
-    "**developer/marker** is a secondary stakeholder: the system must be runnable, testable, documented "
-    "and explainable in a viva."
+    "Requirements are grouped by module. Every row is covered by a test, a screenshot or both."
+)
+table(
+    ["ID", "Requirement", "Module"],
+    [
+        ["FR-01", "Log in/out; passwords hashed with bcrypt; signed session cookie.", "Auth"],
+        ["FR-02", "Admin creates users and changes roles or active state.", "Auth"],
+        ["FR-03", "Staff cannot reach admin pages; the server returns 403.", "Auth"],
+        ["FR-04", "Product CRUD with unique SKU, price, cost, stock and reorder level.", "Catalogue"],
+        ["FR-05", "Manage categories and suppliers; search products.", "Catalogue"],
+        ["FR-06", "Receive stock against a supplier with an audit movement.", "Inventory"],
+        ["FR-07", "Adjust stock with a reason; reject a sale if stock is insufficient.", "Inventory"],
+        ["FR-08", "Customer CRUD with name/phone/email search.", "Customers"],
+        ["FR-09", "Create an invoice from a cart; commit invoice, lines and movements atomically.", "Sales"],
+        ["FR-10", "Apply none, percentage, flat or seasonal discounts plus 5% VAT.", "Sales"],
+        ["FR-11", "Mark invoices paid or void; void restores stock with reversal movements.", "Sales"],
+        ["FR-12", "Dashboard, revenue trend, best sellers, category mix and low-stock alerts.", "Reports"],
+        ["FR-13", "Documented JSON API generated from the same services (OpenAPI).", "API"],
+    ],
+    widths=[0.55, 4.8, 1.12],
+    font_size=8.2,
+    align_center_cols={0},
 )
 
-h2("2.2 Functional Requirements")
-fr_rows = [
-    ["FR-01", "Users can log in and out; passwords are hashed with bcrypt.", "Auth"],
-    ["FR-02", "Admin can create users and change roles or active state.", "Auth"],
-    ["FR-03", "Staff cannot reach admin-only pages (server returns 403).", "Auth"],
-    ["FR-04", "CRUD products with unique SKU, price, cost, stock and reorder level.", "Products"],
-    ["FR-05", "Manage categories and suppliers.", "Products"],
-    ["FR-06", "Receive stock against a supplier.", "Inventory"],
-    ["FR-07", "Adjust stock manually with a reason.", "Inventory"],
-    ["FR-08", "Record every stock change as an auditable movement.", "Inventory"],
-    ["FR-09", "CRUD customers with name/phone/email search.", "Customers"],
-    ["FR-10", "Create an invoice from a cart of products.", "Sales"],
-    ["FR-11", "Reject a sale if stock is insufficient; roll back the transaction.", "Sales"],
-    ["FR-12", "Apply none, percentage, flat or seasonal discounts.", "Sales"],
-    ["FR-13", "Apply a configurable VAT rate (default 5%).", "Sales"],
-    ["FR-14", "Mark invoices paid or void; void restores stock.", "Sales"],
-    ["FR-15", "Dashboard KPIs and recent activity.", "Reports"],
-    ["FR-16", "Revenue over time, top products, sales by category, low stock.", "Reports"],
-    ["FR-17", "Low-stock notifications generated from domain events.", "Reports/Events"],
-    ["FR-18", "Documented JSON API with interactive OpenAPI documentation.", "API"],
-]
-table(["ID", "Requirement", "Module"], fr_rows, widths=[0.6, 4.55, 1.12],
-      font_size=8.5, align_center_cols={0})
-
-h2("2.3 Non-Functional Requirements")
-nfr_rows = [
-    ["NFR-1", "Correctness of money", "Integer cents everywhere; half-up rounding via Decimal."],
-    ["NFR-2", "Security", "bcrypt hashes; signed HttpOnly session cookie; server-side role checks."],
-    ["NFR-3", "Testability", "Layered services; repository fakes; in-memory SQLite fixture."],
-    ["NFR-4", "Extensibility", "Strategy for discounts; Factory for documents; Repository for queries."],
-    ["NFR-5", "Usability", "Responsive Tailwind UI with inline validation and clear feedback."],
-    ["NFR-6", "Maintainability", "ruff-clean, typed code, single-responsibility modules."],
-    ["NFR-7", "Portability", "Pure Python and SQLite; runs on Windows, macOS and Linux."],
-    ["NFR-8", "Observability", "Domain events plus a stock-movement audit trail."],
-]
-table(["ID", "Quality attribute", "How the design meets it"], nfr_rows,
-      widths=[0.6, 1.5, 4.17], font_size=8.5, align_center_cols={0})
-
-h2("2.4 User Stories")
-for item in [
-    "*As a shopkeeper,* I want to add a product with a price and stock so that I can sell it.",
-    "*As a shopkeeper,* I want to be warned when stock is low so that I can reorder in time.",
-    "*As a cashier,* I want to build an invoice and apply a discount so that billing is fast and consistent.",
-    "*As an owner,* I want daily revenue and best sellers so that I know what to stock.",
-    "*As an administrator,* I want to disable a staff account so that access can be revoked immediately.",
-    "*As a developer,* I want a documented API so that another client can reuse the same business rules.",
-]:
-    bullet(item)
-
-h2("2.5 Use Cases")
-
-para("**UC-01: Log in**", space_after=2)
-para(
-    "**Primary actor:** Admin or Staff. **Preconditions:** the application is running and an account exists. "
-    "**Main flow:** (1) the user opens `/login`; (2) enters email and password; (3) the system verifies the "
-    "bcrypt hash and active state; (4) on success it starts a signed session and redirects to the dashboard. "
-    "**Alternative flow:** invalid credentials return HTTP 401 and the login page again; no session is "
-    "created. **Postcondition:** protected pages are reachable only after successful validation. This "
-    "behaviour is pinned by `test_bad_login_does_not_start_a_session`."
+h2("2.2 Non-Functional Requirements")
+table(
+    ["ID", "Attribute", "Design response"],
+    [
+        ["NFR-1", "Correctness of money", "Integer cents everywhere; half-up rounding via Decimal."],
+        ["NFR-2", "Security", "bcrypt hashes; HttpOnly signed cookie; server-side role checks."],
+        ["NFR-3", "Testability", "Layered services; repository fakes; in-memory SQLite fixture."],
+        ["NFR-4", "Extensibility", "Strategy for discounts; Factory for documents; Repository for queries."],
+        ["NFR-5", "Maintainability", "ruff-clean, typed code; single-responsibility modules."],
+        ["NFR-6", "Portability", "Pure Python and SQLite; runs on Windows, macOS and Linux."],
+    ],
+    widths=[0.55, 1.5, 4.42],
+    font_size=8.2,
+    align_center_cols={0},
 )
 
-para("**UC-02: Create an invoice**", space_after=2)
+h2("2.3 Use Cases and Interface")
 para(
-    "**Primary actor:** Staff or Admin. **Preconditions:** the user is logged in and at least one product "
-    "has stock. **Main flow:** (1) the cashier selects products and quantities; (2) optionally chooses a "
-    "customer and a discount; (3) the server re-reads prices, validates stock, prices each line through the "
-    "Factory, asks the Strategy for the discount, computes 5% VAT and persists the invoice, items and stock "
-    "movements in one transaction; (4) the invoice detail page is shown. **Alternative flow:** insufficient "
-    "stock raises a domain error; nothing is written and the cashier sees a clear message. **Postcondition:** "
-    "stock is reduced, the invoice is stored and `sale.completed` / `stock.low` events are published."
+    "**UC-01 Log in.** A user submits email and password; the system verifies the bcrypt hash and active "
+    "state, starts a signed session and opens the dashboard. Invalid credentials return 401 with no session. "
+    "This is pinned by `test_bad_login_does_not_start_a_session`."
 )
-
-para("**UC-03: Receive stock**", space_after=2)
 para(
-    "**Primary actor:** Staff or Admin. **Preconditions:** the product and supplier exist. **Main flow:** "
-    "(1) the user opens Inventory; (2) enters a quantity and optional note; (3) the system increases stock and "
-    "writes a `receive` movement with the user and supplier. **Postcondition:** the stock level and audit "
-    "history agree, and a low-stock notification can be resolved on the next refresh."
+    "**UC-02 Create an invoice.** The cashier selects products and quantities, optionally a customer and a "
+    "discount. The server re-reads prices, validates stock, prices lines through the Factory, applies the "
+    "Strategy, adds 5% VAT and commits the invoice, items and movements in one transaction. Insufficient "
+    "stock rolls the transaction back with a clear message."
 )
-
-h2("2.6 Prototype and Interface Design")
+table(
+    ["ID", "Use case", "Actor", "Outcome"],
+    [
+        ["UC-01", "Log in / log out", "Admin, Staff", "Signed session or 401; no session on failure."],
+        ["UC-02", "Create an invoice", "Staff", "Atomic invoice, lines, movements; stock reduced."],
+        ["UC-03", "Receive stock", "Staff", "Stock rises; a receive movement records supplier and user."],
+        ["UC-04", "Adjust stock", "Admin, Staff", "Quantity corrected with a reason and an audit row."],
+        ["UC-05", "Void an invoice", "Admin", "Stock restored by reversal movements; history kept."],
+        ["UC-06", "Read reports", "Admin, Staff", "KPIs served by the same services as the JSON API."],
+    ],
+    widths=[0.55, 1.55, 1.05, 3.32],
+    font_size=8.0,
+    align_center_cols={0},
+)
 para(
-    "The interface is a server-rendered Jinja2 application styled with Tailwind CSS. A persistent sidebar "
-    "groups the six modules; the dashboard summarises the shop at a glance. Forms are ordinary HTML forms, "
-    "so the application works without a JavaScript framework. The only substantial client-side script is "
-    "the sale cart, and it is a **preview**: the server remains the source of truth for prices, stock, "
-    "discounts and tax."
+    "The interface is server-rendered Jinja2 with Tailwind; forms work without a JavaScript framework, and "
+    "the sale cart is only a preview because the server remains authoritative."
 )
 figure_grid([
-    (SHOTS / "01-login.png", "Figure 2.1a: Login page with demo accounts."),
-    (SHOTS / "03-products.png", "Figure 2.1b: Product catalogue with stock badges and categories."),
-    (SHOTS / "04-inventory.png", "Figure 2.2a: Inventory receiving, adjustment and movement log."),
-    (SHOTS / "05-sale-new.png", "Figure 2.2b: New sale with a 10% discount applied."),
-    (SHOTS / "06-sale-detail.png", "Figure 2.3a: Invoice totals (subtotal, discount, VAT, total)."),
-    (SHOTS / "07-reports.png", "Figure 2.3b: Revenue, best sellers and category mix."),
-    (SHOTS / "08-swagger.png", "Figure 2.4: OpenAPI/Swagger UI at /docs."),
-])
+    (SHOTS / "01-login.png", "Figure 2.1a: Login page."),
+    (SHOTS / "05-sale-new.png", "Figure 2.1b: New sale with a 10% discount."),
+    (SHOTS / "07-reports.png", "Figure 2.1c: Revenue and best sellers."),
+], width=2.0, caption_size=7.5, cols=3)
 
 
 # --------------------------------------------------------------------------- #
@@ -722,49 +623,40 @@ figure_grid([
 # --------------------------------------------------------------------------- #
 h1("3. Development Process Model")
 
-h2("3.1 Selected Model: Incremental Delivery with Short Agile Iterations")
 para(
-    "I chose **incremental development organised as short (one-to-two-day) iterations**, with a thin "
-    "vertical slice delivered each time. Each increment produced a demoable system: authentication and the "
-    "shell first, then the catalogue, inventory, sales, customers/reports/API, and finally hardening. "
-    "Requirements were only partly knowable at the start — the exact discount model, the VAT default and "
-    "the role boundaries all changed after the first design — so pretending that a frozen specification "
-    "existed would have been dishonest."
+    "I used **incremental delivery in short iterations**, each producing a demoable vertical slice: "
+    "authentication first, then catalogue, inventory, sales, reporting and finally hardening. Requirements "
+    "were only partly knowable at the start, so a frozen specification would have been dishonest."
 )
-
-h2("3.2 Planned Increments")
 table(
-    ["Increment", "Main deliverables", "Evidence"],
+    ["#", "Increment", "Evidence"],
     [
-        ["1", "Project setup, database, authentication, sessions, base layout (walking skeleton).", "PR #1, #2"],
+        ["1", "Database, authentication, sessions, base layout (walking skeleton).", "PR #1, #2"],
         ["2", "Products, categories, suppliers and search.", "PR #3"],
-        ["3", "Stock receiving, adjustment, movements and low-stock events.", "PR #4, #5"],
-        ["4", "Customers, cart, discounts, VAT, invoice paid/void and stock rollback.", "PR #6, #7"],
-        ["5", "Dashboard, reports, JSON API and OpenAPI/Swagger.", "PR #8, #9"],
-        ["6", "Application wiring, tests, CI, documentation, screenshots and releases.", "PR #10–#17"],
+        ["3", "Stock receiving, movements and low-stock events.", "PR #4, #5"],
+        ["4", "Customers, cart, discounts, VAT, paid/void and stock rollback.", "PR #6, #7"],
+        ["5", "Dashboard, reports, JSON API and OpenAPI documentation.", "PR #8, #9"],
+        ["6", "Application wiring, tests, CI, docs, screenshots and releases.", "PR #10-#17"],
     ],
-    widths=[0.7, 4.55, 1.02],
-    font_size=9,
+    widths=[0.5, 4.75, 1.22],
+    font_size=8.2,
     align_center_cols={0},
 )
-para("", space_after=3)
-figure(FIGS / "increments.png", "Figure 3.1: Incremental delivery plan with feedback from hardening.", width=6.2)
-
-h2("3.3 Why This Model Was Suitable")
 para(
-    "Incremental delivery guaranteed a working demonstration after every iteration instead of a risky "
-    "big-bang integration at the end. It also supported test-driven development: the service layer "
-    "stabilised before the UI was built on top, and each slice could be verified independently. Finally, "
-    "the feature-branch Git workflow mapped naturally onto iterations, which produced the required pull "
-    "requests, reviews and conflict evidence."
+    "**Rejected: Waterfall.** It assumes stable requirements and delivers value only at the end; for a solo, "
+    "time-boxed prototype a late integration failure would leave nothing demoable. **Rejected: ad-hoc "
+    "big-bang coding.** It starts fastest but leaves no traceable design or review gate."
 )
-para(
-    "**Rejected alternative: Waterfall.** Waterfall assumes stable, fully specified requirements and "
-    "delivers value only at the end. For a solo, time-boxed coursework prototype with evolving requirements, "
-    "a late integration failure would leave nothing demoable and would produce weak evidence of iterative "
-    "review. **Rejected alternative: ad-hoc big-bang coding.** It is fastest to start, but it leaves no "
-    "traceable design, no review gate and no safe way to add the required patterns; it would fail the "
-    "\"extensible\" and \"at least three patterns\" criteria."
+table(
+    ["Risk", "Mitigation in this project"],
+    [
+        ["Scope creep", "Six modules fixed up front; multi-branch, payments and mobile declared out of scope."],
+        ["Money rounding", "Integer cents and half-up `Decimal` rounding, pinned by unit tests."],
+        ["Half-written sale", "One transaction for invoice, lines and movements; rollback on any failure."],
+        ["Late integration", "A demoable vertical slice every iteration, plus CI on every push and PR."],
+    ],
+    widths=[1.5, 4.97],
+    font_size=8.2,
 )
 
 
@@ -779,209 +671,91 @@ table(
     [
         ["Python 3.13", "Implementation language for the application, tests and scripts."],
         ["FastAPI 0.115.6", "HTTP routing, dependency injection and automatic OpenAPI generation."],
-        ["Jinja2", "Server-rendered HTML templates with a shared layout."],
-        ["SQLAlchemy 2.0", "ORM models, sessions and transactional persistence."],
-        ["SQLite", "Single-file relational database for local and demo use."],
-        ["Pydantic 2", "Typed request/response schemas for forms and the JSON API."],
-        ["pytest + pytest-cov", "Test-driven unit, service, API and web tests with coverage."],
-        ["Selenium", "Headless-browser end-to-end smoke test of the real UI."],
-        ["ruff + mypy", "Linting, formatting checks and static type checking."],
-        ["GitHub Actions", "Continuous integration for every push and pull request."],
-        ["OpenAPI 3 / Swagger UI", "The new tool: an interactive, generated API contract."],
+        ["Jinja2 + Tailwind", "Server-rendered HTML and a responsive layout."],
+        ["SQLAlchemy 2.0 + SQLite", "ORM models, transactions and a single-file database."],
+        ["Pydantic 2", "Typed schemas for forms and the JSON API."],
+        ["pytest + pytest-cov", "Unit, service, API and web tests with a coverage gate."],
+        ["Selenium", "Headless-browser end-to-end smoke test."],
+        ["ruff + mypy + GitHub Actions", "Lint, static types and continuous integration."],
     ],
-    widths=[1.55, 4.72],
-    font_size=9,
+    widths=[1.7, 4.77],
+    font_size=8.2,
 )
 
-h2("4.2 High-Level Architecture")
+h2("4.2 Architecture")
 para(
-    "The application uses a layered architecture: **routers → services → repositories → SQLAlchemy → SQLite**. "
-    "Routers never write SQL and never compute money; they translate HTTP into service calls and render "
-    "templates. Services own business rules and raise domain errors. Repositories own all queries and return "
-    "ORM objects. Cross-cutting reactions travel through an `EventBus` instead of direct imports."
+    "The code is layered: **routers → services → repositories → SQLAlchemy → SQLite**. Routers never write "
+    "SQL or compute money; services own business rules and raise domain errors; repositories own queries; "
+    "domain events (`sale.completed`, `stock.low`) travel through an `EventBus`."
 )
-figure(FIGS / "architecture.png", "Figure 4.1: Layered architecture and event flow.", width=6.2)
-para("The rules that keep the layers clean are:", space_after=2)
+figure(FIGS / "architecture.png", "Figure 4.1: Layered architecture and event flow.", width=6.1)
 for item in [
-    "Routers never write SQL and never compute totals; they validate input and call services.",
-    "Services never import routers or templates; they raise domain errors that the web layer maps to responses.",
-    "Repositories encapsulate every query, so a test can substitute a fake without a database.",
-    "Domain events (`sale.completed`, `stock.low`) are published through the bus and handled by observers.",
+    "Routers validate input and call services; services never import routers or templates.",
+    "Repositories encapsulate every query, so tests can substitute a fake without a database.",
     "Money is formatted only at the presentation boundary; services exchange integer cents.",
 ]:
     bullet(item)
-
-h2("4.3 Database Design")
-para(
-    "SQLite stores the data in a single file, which keeps the demo portable. The schema has ten tables: "
-    "`user`, `category`, `supplier`, `product`, `customer`, `invoice`, `invoice_item`, `stock_movement`, "
-    "`notification` and `setting`. Foreign keys connect products to categories and suppliers, invoices to "
-    "customers/users, invoice items to invoices/products, and movements to products/users. Unique constraints "
-    "protect the SKU and the invoice number. The entity-relationship diagram is shown below."
+code_block(
+    "app/\n"
+    "  main.py          routers, app factory, /docs\n"
+    "  services/        auth, catalog, inventory, sales, reports\n"
+    "  patterns/        factory.py, repositories.py, strategies.py\n"
+    "  events.py        EventBus singleton + domain events\n"
+    "  observers.py     low-stock notifier, sale logger\n"
+    "  models.py        ten SQLAlchemy tables\n"
+    "  templates/       Jinja2 pages (Tailwind CDN)\n"
+    "tests/             unit, service, API and web tests\n"
+    "scripts/           seed, e2e smoke, report builder"
 )
-figure(FIGS / "er.png", "Figure 4.2: Entity-relationship diagram of the StockPilot database.", width=6.25)
-para("The design enforces seven invariants:", space_after=2)
+
+h2("4.3 Data and Invariants")
+para(
+    "The schema has ten tables: `user`, `category`, `supplier`, `product`, `customer`, `invoice`, "
+    "`invoice_item`, `stock_movement`, `notification` and `setting`. Foreign keys connect products to "
+    "categories/suppliers, invoices to customers/users, and movements to products/users; unique constraints "
+    "protect the SKU and invoice number."
+)
+figure(FIGS / "er.png", "Figure 4.2: Entity-relationship diagram.", width=4.5)
 for item in [
-    "**Money is integer cents** (`price_cents`, `total_cents`, …); formatting to ৳ happens only in the view layer.",
-    "**Line total = unit price × quantity**, enforced by `DocumentFactory.make_line_item`.",
-    "**Total = subtotal − discount + tax**, enforced in `SalesService.create_invoice`.",
+    "**Money is integer cents**; formatting to ৳ happens only in the view layer.",
+    "**Total = subtotal − discount + tax**, with the discount capped at the subtotal.",
     "**Stock never goes negative through a sale**; the transaction rolls back on `InsufficientStock`.",
     "**Every stock change is auditable** through a `StockMovement` row (sale, receive, adjust, void).",
-    "**Void restores stock** and writes reversal movements instead of deleting history.",
-    "**Discount is capped at the subtotal**, so the taxable amount cannot become negative.",
+    "**Void restores stock** with reversal movements instead of deleting history.",
 ]:
     bullet(item)
-para(
-    "The most important decision is the first one. Storing decimals invites order-dependent rounding errors: "
-    "two items at ৳199.99 with a percentage discount and 5% VAT produced totals that differed by one cent "
-    "depending on operation order. Integer cents plus `Decimal(ROUND_HALF_UP)` made every result reproducible."
-)
 
 h2("4.4 Design Patterns")
 para(
-    "The brief requires at least three patterns from at least two categories, each with the problem it solves "
-    "and one rejected alternative. StockPilot implements **five patterns across three categories**. Each one "
-    "was added where change was already painful, not to satisfy a count."
+    "Five patterns from three categories are used, each where change was already painful. The table states "
+    "the problem each pattern solves and the alternative that was rejected."
 )
-
-h3("4.4.1 Singleton — Creational")
-para(
-    "**Where:** `app/db.py` (`Database.instance()`) and `app/events.py` (`EventBus.instance()`)."
-)
-para(
-    "**Problem:** creating an engine per request would exhaust connections and break SQLite's threading "
-    "guarantees; creating multiple event buses would split subscribers, so some notifications would silently "
-    "never fire. The process needs exactly one engine and one bus."
-)
-para(
-    "**Solution:** a lazily initialised, thread-safe singleton guarded by a lock, with `configure()` for tests "
-    "and `reset()` for teardown. Services receive sessions from the singleton factory and never build engines."
-)
-para(
-    "**Rejected alternative: global module variables initialised at import time.** Simpler, but hard to "
-    "override in tests, impossible to reset between tests, and it eagerly opens connections for scripts that "
-    "do not need them. The locked accessor is explicit and test-friendly. The trade-off is hidden global "
-    "state, which is mitigated by injecting the `EventBus` into services."
-)
-
-h3("4.4.2 Factory — Creational")
-para("**Where:** `app/patterns/factory.py` (`DocumentFactory`).")
-para(
-    "**Problem:** invoices, invoice items and stock movements have construction rules (positive quantity, "
-    "non-negative price, line total = price × quantity, consistent movement metadata). If every route and "
-    "service builds them inline, those rules drift."
-)
-para(
-    "**Solution:** `DocumentFactory` exposes `make_line_item`, `make_invoice` and `make_stock_movement`. "
-    "`make_line_item` returns an immutable `LineItemDraft` after validation, so pricing errors are caught "
-    "before persistence."
-)
-para(
-    "**Rejected alternative: constructors with validation inside the ORM models.** This couples construction "
-    "rules to the persistence layer and makes the models heavier. The factory keeps validation explicit and "
-    "the ORM models declarative."
-)
-
-h3("4.4.3 Repository — Structural")
-para("**Where:** `app/patterns/repositories.py`.")
-para(
-    "**Problem:** services should express business rules, not SQL. Embedding queries in services makes them "
-    "hard to unit-test and duplicates query logic across routes."
-)
-para(
-    "**Solution:** a generic `BaseRepository[T]` with `get/add/list/count`, plus specialised repositories "
-    "(`ProductRepository.search`, `InvoiceRepository.next_number`, `NotificationRepository.mark_all_read`, "
-    "and others). Services depend on repositories, so a test can substitute a fake."
-)
-para(
-    "**Rejected alternative: Active Record (models save themselves).** Convenient, but it spreads query "
-    "knowledge across the domain and makes business logic impossible to test without a database. The "
-    "repository boundary keeps SQL in one place."
-)
-
-h3("4.4.4 Observer — Behavioural")
-para("**Where:** `app/events.py` and `app/observers.py`.")
-para(
-    "**Problem:** when a sale completes or stock drops low, several independent things should happen: log it, "
-    "create a notification, and later perhaps send an email. If `SalesService` calls each of these directly, "
-    "every new reaction edits core sales code and violates the Open/Closed Principle."
-)
-para(
-    "**Solution:** services publish domain events (`sale.completed`, `stock.low`). Concrete observers subscribe "
-    "at startup: `build_low_stock_handler` persists a `Notification`, and `build_sale_logger` writes a "
-    "structured log line. Adding a new reaction means adding a subscriber, not touching sales logic."
-)
-para(
-    "**Rejected alternative: direct method calls inside the service.** Simplest to trace, but it couples the "
-    "sales transaction to notification persistence and logging, makes failures cascade, and forces edits for "
-    "every new listener. The trade-off is that synchronous events can slow a request and can fail after "
-    "commit; an asynchronous queue is documented as future work rather than pretended to exist."
-)
-
-h3("4.4.5 Strategy — Behavioural")
-para("**Where:** `app/patterns/strategies.py`.")
-para(
-    "**Problem:** discounts come in several forms: none, percentage, flat amount and seasonal percentage. A "
-    "naive `if kind == ...` chain in the sales service grows with every promotion and mixes policy with pricing."
-)
-para(
-    "**Solution:** a `DiscountStrategy` interface with `NoDiscount`, `PercentageDiscount`, `FlatDiscount` and "
-    "`SeasonalDiscount` (a subclass of percentage). `get_discount_strategy` maps the stored kind to an object. "
-    "The sales service asks the strategy for a discount in cents and caps it at the subtotal."
-)
-para(
-    "**Rejected alternative: a single function with a long `if/elif` chain.** It works initially, but it "
-    "violates Open/Closed, duplicates rounding logic and is harder to test per rule. Strategy makes each rule "
-    "a small, independently testable unit."
-)
-
-h3("4.4.6 Pattern Summary")
 table(
-    ["Pattern", "Category", "File", "Key benefit"],
+    ["Pattern", "Category", "Problem it solves", "Rejected alternative", "Where"],
     [
-        ["Singleton", "Creational", "db.py, events.py", "One engine and one event bus per process."],
-        ["Factory", "Creational", "patterns/factory.py", "Validated document construction."],
-        ["Repository", "Structural", "patterns/repositories.py", "SQL isolated; services testable."],
-        ["Observer", "Behavioural", "events.py, observers.py", "Decoupled reactions to domain events."],
-        ["Strategy", "Behavioural", "patterns/strategies.py", "Extensible discount policy."],
+        ["Singleton", "Creational", "One database engine and one event bus per process; test hooks.", "Import-time global variables (untestable, eager).", "db.py, events.py"],
+        ["Factory", "Creational", "Validated construction of invoices, lines and movements.", "Validation inside ORM constructors.", "patterns/factory.py"],
+        ["Repository", "Structural", "SQL stays out of services; logic testable with fakes.", "Active Record models that save themselves.", "patterns/repositories.py"],
+        ["Observer", "Behavioural", "Decouple notifications/logging from the sales transaction.", "Direct calls from SalesService.", "events.py, observers.py"],
+        ["Strategy", "Behavioural", "Extensible discounts without an if/elif chain.", "One long if/elif function.", "patterns/strategies.py"],
     ],
-    widths=[1.05, 1.05, 1.95, 2.22],
-    font_size=8.8,
+    widths=[0.8, 0.8, 2.05, 1.85, 0.97],
+    font_size=7.6,
 )
 
 h2("4.5 UML Class Diagram")
 para(
-    "The class diagram shows the singleton accessors, the factory, the repository hierarchy, the discount "
-    "strategy hierarchy and the services that coordinate them. The domain entities are kept declarative; "
-    "the behaviour lives in services and patterns."
+    "The diagram shows the singleton accessors, factory, repository hierarchy, discount strategies and the "
+    "services that coordinate them; domain entities stay declarative."
 )
-figure(FIGS / "uml.png", "Figure 4.3: UML class diagram of the main classes and relationships.", width=6.25)
+figure(FIGS / "uml.png", "Figure 4.3: UML class diagram.", width=4.3)
 
 h2("4.6 Key Interactions")
 para(
-    "Creating an invoice is the most important interaction because it touches stock, money, persistence and "
-    "events in one request. The sequence diagram below shows the order: validate, price, discount, tax, "
-    "persist, then publish events."
+    "Creating an invoice touches stock, money, persistence and events in one request: validate, price, "
+    "discount, tax, persist, then publish. Voiding reverses the sale and restores stock rather than deleting it."
 )
-figure(FIGS / "sequence-invoice.png", "Figure 4.4: Sequence diagram for creating an invoice.", width=6.15)
-para(
-    "An invoice moves through a small lifecycle. A draft becomes `paid` when payment is recorded, or `void` "
-    "when it is reversed. Voiding restores stock and writes reversal movements; nothing is deleted."
-)
-figure(FIGS / "invoice-state.png", "Figure 4.5: Invoice lifecycle (paid / unpaid / void).", width=5.4)
-para(
-    "Low-stock notifications are an observer concern. The inventory or sales service publishes `stock.low`; "
-    "the subscriber persists a notification. The sales transaction does not know that notifications exist."
-)
-figure(FIGS / "sequence-low-stock.png", "Figure 4.6: Observer flow for low-stock notifications.", width=6.0)
-para(
-    "The observer design has a real cost. Because the bus is synchronous, the notification is written "
-    "inside the same request that completes the sale, so a failure in the observer can surface after the "
-    "business transaction has committed. I accepted that trade-off for a single-process prototype because "
-    "it keeps the flow easy to trace, but it is exactly the seam where an asynchronous queue and an outbox "
-    "would be added in a production system. Naming the cost is more honest than claiming the pattern is "
-    "free."
-)
+figure(FIGS / "sequence-invoice.png", "Figure 4.4: Sequence diagram for creating an invoice.", width=4.8)
 
 
 # --------------------------------------------------------------------------- #
@@ -989,421 +763,269 @@ para(
 # --------------------------------------------------------------------------- #
 h1("5. Implementation and Testing")
 
-h2("5.1 Implementation Overview")
-para(
-    "The application is organised into six functional modules plus a supporting JSON API. Each module has "
-    "its own router, templates and service, and all modules share the repository and pattern infrastructure."
-)
+h2("5.1 Functional Modules")
 table(
-    ["Module", "Main capabilities", "Key routes"],
+    ["Module", "Capabilities", "Routes"],
     [
-        ["1. Authentication & users", "Login/logout, bcrypt, sessions, roles, user administration.", "/login, /users"],
+        ["1. Authentication", "Login/logout, bcrypt, sessions, roles, user administration.", "/login, /users"],
         ["2. Catalogue", "Products, categories, suppliers, search and stock badges.", "/products, /categories"],
         ["3. Inventory", "Receive, adjust, movement history, low-stock alerts.", "/inventory"],
         ["4. Customers", "Customer records and search.", "/customers"],
-        ["5. Sales & invoicing", "Cart, discounts, VAT, paid/void, invoice detail.", "/sales, /sales/new"],
-        ["6. Dashboard & reports", "KPIs, revenue trend, best sellers, category mix.", "/, /reports"],
-        ["Supporting API", "JSON endpoints generated from the same services.", "/api/*, /docs"],
+        ["5. Sales", "Cart, discounts, VAT, paid/void, invoice detail.", "/sales, /sales/new"],
+        ["6. Reports", "KPIs, revenue trend, best sellers, category mix.", "/, /reports"],
+        ["API", "JSON endpoints generated from the same services.", "/api/*, /docs"],
     ],
-    widths=[1.55, 3.55, 1.17],
-    font_size=8.8,
+    widths=[1.35, 3.65, 1.47],
+    font_size=8.2,
 )
-para("", space_after=3)
 para(
-    "Notable implementation decisions: the cart is **server-authoritative** (the browser posts only product "
-    "IDs and quantities); invoice + items + stock movements commit atomically; voiding is a reversal rather "
-    "than a delete; and low-stock notifications are an observer concern. These decisions keep money and stock "
-    "rules in one place."
+    "The cart is **server-authoritative** (the browser posts only IDs and quantities), invoice + items + "
+    "movements commit atomically, and low-stock notifications are an observer concern."
 )
 
-h2("5.2 Test-Driven Development")
+h2("5.2 TDD and Test Layers")
 para(
-    "The service layer was written test-first using the Red–Green–Refactor cycle. For each rule — stock "
-    "validation, discount math, VAT, void restoration, invoice numbering — a failing test was written before "
-    "the implementation, then the minimum code was added to pass it, and finally the code was cleaned up while "
-    "the suite stayed green. The most valuable example was the **insufficient-stock** test: writing it first "
-    "exposed a missing transaction boundary that could leave a half-written invoice behind. The corrected "
-    "design validates before mutation and commits once."
+    "The service layer was written test-first. For each rule — stock validation, discount math, VAT, void "
+    "restoration, invoice numbering — a failing test came first, then the minimum implementation. The most "
+    "valuable case was **insufficient stock**: writing it first exposed a missing transaction boundary that "
+    "could leave a half-written invoice behind."
 )
-
-h2("5.3 Unit Tests and Mocks")
 table(
-    ["Test layer", "Files", "Purpose"],
+    ["Layer", "Files", "Purpose"],
     [
-        ["Unit", "test_money_strategies.py, test_patterns.py", "Money parsing, strategies, factory, event bus."],
-        ["Service/integration", "test_auth.py, test_catalog.py, test_inventory_sales.py, test_reports.py", "Business rules against in-memory SQLite."],
-        ["API/contract", "test_api.py", "JSON endpoints and the OpenAPI schema."],
-        ["Web/UI flow", "test_web.py", "Real HTML forms, sessions, roles and redirects."],
-        ["End-to-end", "scripts/e2e_smoke.py", "Real browser: login → product → sale → logout."],
+        ["Unit", "test_money_strategies, test_patterns", "Money parsing, strategies, factory, event bus."],
+        ["Service", "test_auth, test_catalog, test_inventory_sales, test_reports", "Business rules on in-memory SQLite."],
+        ["API", "test_api", "JSON endpoints and the OpenAPI schema."],
+        ["Web", "test_web", "Real HTML forms, sessions, roles and redirects."],
+        ["E2E", "scripts/e2e_smoke.py", "Browser: login → product → sale → logout."],
     ],
-    widths=[1.15, 2.9, 2.22],
-    font_size=8.5,
+    widths=[0.8, 3.1, 2.57],
+    font_size=8.2,
 )
-para("", space_after=3)
 para(
-    "`tests/conftest.py` provides a fresh in-memory SQLite database per test via "
-    "`Database.configure(\"sqlite://\")`, seeds the default admin and settings, resets the `EventBus`, and "
-    "overrides the `get_db` dependency. External boundaries are mocked or injected rather than hit for real: "
-    "services accept a `bus=` parameter so tests can subscribe fakes; repository objects can be replaced by "
-    "fakes; and Selenium is isolated in a separate script and CI job so the fast suite never depends on a "
-    "browser. There is no real email or payment integration, by design."
+    "`tests/conftest.py` gives every test a fresh in-memory database, seeds the admin and settings, resets "
+    "the `EventBus` and overrides `get_db`. External boundaries are injected: services accept a `bus=` "
+    "parameter for fake subscribers, repositories can be replaced by fakes, and Selenium runs separately."
+)
+table(
+    ["Rule written first", "Representative test", "What it guards"],
+    [
+        ["Stock cannot go negative", "test_insufficient_stock_rolls_back", "Rollback leaves no invoice or movement."],
+        ["Discount is capped", "test_flat_discount_never_exceeds_subtotal", "Total never becomes negative."],
+        ["VAT uses half-up cents", "test_rounds_half_up", "No drifting paisa across lines."],
+        ["Void restores stock", "test_void_restores_stock", "History kept; balances correct."],
+        ["Bad login starts no session", "test_bad_login_does_not_start_a_session", "No authenticated cookie on 401."],
+        ["Staff blocked from admin", "test_staff_cannot_access_admin_pages", "Server returns 403, not a hidden link."],
+    ],
+    widths=[1.85, 2.85, 1.77],
+    font_size=7.8,
 )
 
-h2("5.4 Test Results and Coverage")
-para(
-    "The final suite contains **140 automated tests in eight test modules**, all passing. Coverage is measured "
-    "by `pytest-cov` and gated in CI at 85% statement coverage."
-)
+h2("5.3 Coverage and Quality")
 table(
     ["Metric", "Result", "Target"],
     [
-        ["Automated tests", "140 passed", "—"],
-        ["Statement coverage", "94% (1,350 of 1,431 statements)", "≥ 85%"],
-        ["Branch coverage", "92% (178 of 194 branches)", "≥ 70%"],
+        ["Automated tests", "140 passed in eight modules", "—"],
+        ["Statement coverage", "94% (1,350 of 1,431)", "≥ 85%"],
+        ["Branch coverage", "92% (178 of 194)", "≥ 70%"],
         ["Lint", "ruff: all checks passed", "clean"],
         ["Static types", "mypy: no issues in 36 source files", "clean"],
-        ["End-to-end smoke", "Selenium: PASSED", "passes"],
+        ["End-to-end", "Selenium: passed", "passes"],
     ],
-    widths=[1.55, 3.55, 1.17],
-    font_size=9,
-)
-para("", space_after=2)
-para("Recorded coverage summary:", space_after=2)
-code_block(
-    "Name                                   Stmts   Miss Branch BrPart  Cover\n"
-    "-----------------------------------------------------------------------\n"
-    "TOTAL                                   1431     81    194     16    94%"
+    widths=[1.5, 3.47, 1.5],
+    font_size=8.2,
 )
 para(
-    "The highest-coverage areas are the services (catalog and inventory 100%, sales 97%), the strategies and "
-    "factory (100%), the JSON API (100%) and the domain models. The lowest modules are UI routers whose error "
-    "branches are difficult to trigger through valid forms; their core paths are covered by `test_web.py`. "
-    "Coverage is presented as evidence with boundaries, not as proof of correctness: real payment settlement, "
-    "Tailwind CDN availability and load behaviour are deliberately not tested."
+    "Services and patterns are the best-covered areas (catalogue/inventory 100%, sales 97%, strategies and "
+    "factory 100%). UI error branches are the weakest; their core paths are covered by `test_web.py`. "
+    "Coverage is evidence with boundaries, not proof of correctness."
 )
 
-h2("5.5 GUI / End-to-End Testing")
+h2("5.4 End-to-End and CI")
 para(
-    "A Selenium smoke test drives a real headless Chrome against a throw-away seeded database. It performs "
-    "login → dashboard → add product → create an invoice → verify the invoice page → logout, and it runs as a "
-    "separate CI job. It is deliberately a smoke test rather than a full regression suite: its job is to prove "
-    "that the whole stack works through a browser."
+    "The Selenium smoke test drives headless Chrome through login → dashboard → add product → invoice → "
+    "logout. It first failed because `button[type=submit]` matched the sidebar logout button; scoping the "
+    "selector to `form[action='/products']` fixed the test-design bug."
 )
 para(
-    "The test initially failed with unhelpful stack traces. The cause was a test-design bug: the selector "
-    "`button[type=submit]` matched the **sidebar logout button** (the first submit button in the DOM) instead "
-    "of the product form. Scoping the selector to `form[action='/products']` fixed the failure. That lesson — "
-    "a \"browser bug\" that is really a test-design bug — is recorded in the learning log."
+    "GitHub Actions runs two parallel jobs on every push and PR: **quality** (ruff, mypy, 140 tests, 85% "
+    "coverage gate) and **Selenium**. The pipeline is green on `main` for the v1.0.1 commit `0720554`."
 )
+figure(SHOTS / "09-ci.png", "Figure 5.1: Green CI run with both jobs successful.", width=4.2)
 
-h2("5.6 Build and Code Quality Checks")
+h2("5.5 System Walkthrough")
 para(
-    "The project is pure Python, so there is no separate production build. Quality is enforced by `ruff` "
-    "(lint and import order), `mypy` (static types) and the coverage gate, all executed locally and in CI. "
-    "The final local run reported ruff clean, mypy clean across 36 source files, and 140 passing tests. "
-    "GitHub Actions repeats the same checks on every push and pull request, plus the separate Selenium job."
+    "The screens below are real captures of the seeded prototype: the dashboard after a day of sales, the "
+    "catalogue with stock badges, the movement history and an invoice with its computed totals."
 )
+figure_grid([
+    (SHOTS / "02-dashboard.png", "Figure 5.2: Dashboard KPIs and low-stock feed."),
+    (SHOTS / "03-products.png", "Figure 5.3: Catalogue with SKU, price and stock badge."),
+    (SHOTS / "04-inventory.png", "Figure 5.4: Movement history with type, change and reason."),
+    (SHOTS / "06-sale-detail.png", "Figure 5.5: Invoice with discount, 5% VAT and total."),
+], width=3.0, caption_size=7.5, cols=2)
 
 
 # --------------------------------------------------------------------------- #
-# 6. Configuration Management and Git Workflow
+# 6. Git Workflow
 # --------------------------------------------------------------------------- #
 h1("6. Configuration Management and Git Workflow")
 
-h2("6.1 Repository")
+h2("6.1 Repository and Branches")
 para(
-    "The project is maintained in a public GitHub repository: "
-    "**https://github.com/redoanahmed99/stockpilot**. It contains the application, tests, scripts, diagrams, "
-    "screenshots and documentation. The default branch is `main`; integration happens on `develop`; features "
-    "are developed on short-lived branches. Two annotated application releases are published, `v1.0.0` and "
-    "`v1.0.1`; this report itself ships in the documentation release `v1.0.2`."
-)
-
-h2("6.2 Branching and Pull Requests")
-para(
-    "Branch names follow a consistent convention: `feature/<scope>`, `docs/<scope>` and `chore/<scope>`. "
-    "Commit messages follow Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `ci:`, `merge:`). Every "
-    "change reached `develop` through a pull request with a description, test evidence and a review thread. "
-    "There are 17 merged project pull requests, plus the `docs/lab-report` pull request that delivers this "
-    "report; representative PRs are listed below and the project index is in the appendix."
+    "The public repository is **https://github.com/redoanahmed99/stockpilot**. `main` holds releases, "
+    "`develop` integrates work, and changes arrive through short-lived `feature/*`, `docs/*` and `chore/*` "
+    "branches with Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `ci:`, `merge:`)."
 )
 table(
     ["PR", "Title", "Branch"],
     [
         ["#1", "feat(data): ORM model and repository layer", "feature/data-model"],
         ["#2", "feat(auth): sessions and role-based access", "feature/auth-sessions"],
-        ["#4", "feat(patterns): factory, strategy and observer infrastructure", "feature/patterns-events"],
-        ["#5", "feat(inventory): stock movements and low-stock alerts", "feature/inventory"],
-        ["#7", "feat(sales): invoicing with discounts, VAT and stock rollback", "feature/sales-invoicing"],
+        ["#4", "feat(patterns): factory, strategy and observer", "feature/patterns-events"],
+        ["#7", "feat(sales): invoicing with discounts, VAT and rollback", "feature/sales-invoicing"],
         ["#8", "feat(reports): dashboard and sales reporting", "feature/reports-dashboard"],
-        ["#10", "feat(app): wire the application and add end-to-end web tests", "feature/app-wiring"],
+        ["#10", "feat(app): wire the application and add web tests", "feature/app-wiring"],
         ["#11", "ci: lint, coverage gate and Selenium smoke test", "chore/ci-tooling"],
-        ["#14", "docs: reword tagline (B) — merge conflict resolved", "docs/tagline-b"],
+        ["#14", "docs: reword tagline (B) — conflict resolved", "docs/tagline-b"],
     ],
-    widths=[0.5, 4.05, 1.72],
-    font_size=8.3,
+    widths=[0.45, 4.1, 1.92],
+    font_size=8.0,
     align_center_cols={0},
 )
-para("", space_after=2)
+
+h2("6.2 Accepted Review: PR #10")
 para(
-    "CI must be green before a release PR is merged into `main`. Feature PRs were merged into `develop` using "
-    "squash or merge commits; the two release PRs (#15 and #17) used merge commits so the integration history "
-    "is preserved."
+    "On PR #10 the reviewer noted that failed logins returned 401 but nothing proved the user stayed "
+    "unauthenticated. I accepted and added `test_bad_login_does_not_start_a_session`, which re-requests `/` "
+    "and asserts a 303 redirect to `/login` (commit `2418342`). The thread was resolved before merge."
 )
 
-h2("6.3 Accepted Review: PR #10")
+h2("6.3 Rejected / Revised Review: PR #8")
 para(
-    "On **PR #10** (*feat(app): wire the application and add end-to-end web tests*), the reviewer noted that "
-    "the login route correctly returned HTTP 401 on bad credentials, but that nothing proved a failed attempt "
-    "left the user unauthenticated. The reviewer asked for an explicit assertion that the dashboard still "
-    "redirects to `/login` after a wrong password."
-)
-para(
-    "The suggestion was accepted. I added `test_bad_login_does_not_start_a_session` in `tests/test_web.py`, "
-    "which re-requests `/` after a wrong password and asserts a 303 redirect to `/login`. The test was run "
-    "locally (`pytest tests/test_web.py -k bad_login`), the change was committed as `2418342`, the author "
-    "replied with the evidence, and the thread was resolved before the PR was merged. The review is recorded "
-    "as a GitHub `COMMENTED` review because GitHub does not allow an author to formally approve their own PR "
-    "(see §6.8)."
-)
-figure(SHOTS / "10a-pr10-accepted.png",
-       "Figure 6.1: Accepted review on PR #10 — reviewer request, author response and resolution.", width=6.0)
-
-h2("6.4 Rejected / Revised Review: PR #8")
-para(
-    "On **PR #8** (*feat(reports): dashboard and sales reporting*), the reviewer suggested computing revenue "
-    "in the template with JavaScript from raw invoices. The proposal would have removed a service class and "
-    "made the route thinner."
-)
-para(
-    "I rejected the suggestion with a technical reason: the brief requires server-side business logic and "
-    "testable reporting. Moving aggregation into the template would make it untestable, duplicate the revenue "
-    "rules, and prevent the JSON API from reusing the same calculations. The discussion ended with a revised "
-    "change rather than a code rewrite: I added a boundary docstring to `ReportService` explaining why "
-    "aggregation belongs on the server (commit `f60d318`), and the PR was merged as-is. This is recorded as a "
-    "rejected/revised review because the reviewer's proposal was not adopted, but the code was clarified in "
-    "response to the discussion."
-)
-figure(SHOTS / "10b-pr8-rejected.png",
-       "Figure 6.2: Rejected/revised review on PR #8 — the suggestion and the author's reasoning.", width=6.0)
-
-h2("6.5 Merge Conflict Demonstration and Resolution")
-para(
-    "A **real merge conflict** occurred on PR #14. Two documentation branches changed the same tagline line in "
-    "`README.md`: `docs/tagline-a` used *\"made simple\"* and `docs/tagline-b` used *\"for small shops\"*. When "
-    "the second branch was merged, Git reported a content conflict in `README.md`."
-)
-para(
-    "The conflict was resolved locally by combining both intents into one sentence: *\"Inventory & billing for "
-    "small shops, made simple\"*. The resolved file was staged and committed as merge commit **`803feee`**, "
-    "with an explicit message: *\"merge: resolve README tagline conflict (keep combined wording)\"*. PR #14 "
-    "was then merged into `develop` as **`936a327`**. The conflict, the resolution commit and the final wording "
-    "are all inspectable in the repository history."
-)
-figure(SHOTS / "11-merge-conflict.png",
-       "Figure 6.3: Merge-conflict resolution note on PR #14.", width=6.0)
-
-h2("6.6 Meaningful Commits")
-para(
-    "The history uses descriptive, scoped commit messages so each change is understandable without opening the "
-    "diff. Examples include `feat(sales): invoicing with discounts, VAT and stock rollback`, "
-    "`test(web): pin failed-login session behaviour`, `docs(reports): document the aggregation boundary`, and "
-    "`ci: lint, coverage gate and Selenium smoke test`. Merge and release commits are also explicit "
-    "(`merge: resolve README tagline conflict`, `release: StockPilot v1.0.0`). The history on `main` "
-    "includes both release merges and remains readable as a sequence of scoped changes."
+    "On PR #8 the reviewer suggested computing revenue in the template with JavaScript. I rejected it because "
+    "the brief requires testable server-side logic and the JSON API must reuse the same rules. I added a "
+    "boundary docstring to `ReportService` (commit `f60d318`) and merged without moving aggregation to the view."
 )
 
-h2("6.7 Releases")
+h2("6.4 Merge Conflict: PR #14")
 para(
-    "Two annotated releases are published. **v1.0.0** promotes the completed, CI-green `develop` branch to "
-    "`main` and describes the modules, patterns, coverage, OpenAPI tool and Git evidence. **v1.0.1** adds the "
-    "eight captured application screenshots and the reproducible capture script. Both releases have detailed "
-    "notes and point to the same verified `main` history. A third release, **v1.0.2**, packages this report, "
-    "the rendered diagrams and the GitHub evidence captures."
+    "Two documentation branches changed the same `README.md` tagline. Git reported a content conflict; I "
+    "combined both wordings into *\"Inventory & billing for small shops, made simple\"*, staged it and "
+    "committed the resolution as merge commit `803feee` before PR #14 merged as `936a327`."
 )
-figure(SHOTS / "12-releases.png",
-       "Figure 6.4: GitHub releases v1.0.1 and v1.0.0.", width=6.0)
 
-h2("6.8 Peer Review Limitation and Disclosure")
+h2("6.5 Releases and Disclosure")
+para(
+    "**v1.0.0** promotes CI-green `develop` to `main`; **v1.0.1** adds the application screenshots and capture "
+    "script; **v1.0.2** packages this report, the diagrams and the GitHub captures. Reviews are recorded as "
+    "GitHub `COMMENTED` reviews because GitHub blocks self-approval."
+)
 callout(
-    "**Honest limitation.** No second student account was available to perform an independent review. GitHub "
-    "does not allow an author to formally approve their own pull request, so the two review threads are "
-    "recorded as `COMMENTED` reviews from the repository owner, with author replies and explicit resolution "
-    "notes. They are real GitHub objects and can be inspected, but they are self-review, not independent peer "
-    "review. If the course requires a second identity, a classmate must add formal `APPROVED` / "
-    "`CHANGES_REQUESTED` reviews."
+    "**Honest limitation.** No second student account was available, so the two review threads are "
+    "self-review with author replies and resolution notes. At my explicit request the Git workflow was "
+    "executed with AI assistance; every branch, PR, review and merge is a real GitHub object. I must be able "
+    "to explain PR #8/#10, the conflict and the branch graph in the viva."
 )
-para(
-    "At the student's explicit request, the final Git workflow — branching, commits, pull requests, the two "
-    "review threads, the merge-conflict resolution and the releases — was executed with AI assistance. The "
-    "student chose the workflow and the review scenarios and must be able to walk through the branch graph, "
-    "PR #8/#10 and commit `803feee` in the viva. This disclosure is kept so the submission is not "
-    "misrepresented as unaided work. If the course requires the Git evidence to be typed personally, the steps "
-    "in `docs/GIT_WORKFLOW.md` can be re-run from a fork."
-)
+figure_grid([
+    (SHOTS / "10a-pr10-accepted.png", "Figure 6.1: Accepted review on PR #10."),
+    (SHOTS / "10b-pr8-rejected.png", "Figure 6.2: Rejected/revised review on PR #8."),
+    (SHOTS / "11-merge-conflict.png", "Figure 6.3: Conflict resolution on PR #14."),
+    (SHOTS / "12-releases.png", "Figure 6.4: Releases v1.0.0 and v1.0.1."),
+], width=3.0, caption_size=7.5, cols=2)
 
 
 # --------------------------------------------------------------------------- #
 # 7. New tool
 # --------------------------------------------------------------------------- #
-h1("7. Additional Tool / Technique: OpenAPI and Swagger UI")
+h1("7. Additional Tool: OpenAPI and Swagger UI")
 
-h2("7.1 Reason for Selection")
+h2("7.1 Reason and Alternative")
 para(
-    "**OpenAPI 3 with Swagger UI** was selected as the new tool because it is distinct from the techniques "
-    "practised in the sessional (Selenium, CI and Git). It is an API description standard with an interactive "
-    "client, not a testing library or a version-control system. A machine-readable contract makes endpoints, "
-    "request bodies and response schemas easier to inspect, and it keeps the documentation aligned with the "
-    "implementation because FastAPI generates it from the same route signatures and Pydantic models."
+    "**OpenAPI 3 with Swagger UI** was chosen because it is distinct from Selenium, CI and Git. It is a "
+    "machine-readable API contract with an interactive client, generated by FastAPI from the same routes and "
+    "Pydantic models, so it cannot silently drift from the implementation."
+)
+para(
+    "The alternative was documenting endpoints in prose or comments. That is easy but becomes stale and "
+    "cannot be executed; OpenAPI exposes `/openapi.json` for tooling and `/docs` for people."
 )
 
-h2("7.2 Alternative Considered")
+h2("7.2 Actual Use")
 para(
-    "The alternative was to document the endpoints only in ordinary text or code comments. That is simple, "
-    "but it becomes inconsistent as the API changes and cannot be executed. OpenAPI provides a structured "
-    "specification that Swagger UI renders as an interactive page, and the raw document remains available for "
-    "tooling. The trade-off is a small amount of schema maintenance, which is largely removed by generating "
-    "the document from typed models."
-)
-
-h2("7.3 Actual Use")
-para(
-    "The application serves `/docs` (Swagger UI), `/redoc` (ReDoc) and `/openapi.json` (the raw contract). "
-    "The JSON endpoints reuse the browser session, so an authenticated user can click **Try it out** and "
-    "execute calls live. `test_api.py::TestApi::test_openapi_document` asserts the schema title and that "
-    "`/api/products` and `/api/invoices` appear in `paths`. The Settings page links to all three documentation "
-    "URLs."
+    "The application serves `/docs` (Swagger UI), `/redoc` and `/openapi.json`. Because the JSON endpoints "
+    "reuse the browser session, an authenticated user can click **Try it out**. `test_api.py` asserts the "
+    "schema title and that `/api/products` and `/api/invoices` appear in `paths`."
 )
 table(
     ["Method", "Endpoint", "Purpose"],
     [
         ["GET", "/api/health", "Service health check."],
-        ["GET", "/api/products", "List the product catalogue."],
-        ["GET", "/api/products/{id}", "Fetch one product."],
-        ["GET", "/api/customers", "List customers."],
-        ["GET", "/api/invoices", "List invoices."],
-        ["GET", "/api/invoices/{id}", "Fetch one invoice with totals and lines."],
-        ["POST", "/api/invoices", "Create an invoice through the same service layer."],
+        ["GET", "/api/products", "List the catalogue."],
+        ["GET", "/api/invoices/{id}", "Fetch one invoice with lines and totals."],
+        ["POST", "/api/invoices", "Create an invoice through the service layer."],
         ["GET", "/api/reports/summary", "Dashboard totals."],
         ["GET", "/api/reports/top-products", "Best-selling products."],
     ],
-    widths=[0.72, 2.1, 3.45],
-    font_size=8.8,
+    widths=[0.7, 2.15, 3.62],
+    font_size=8.2,
     align_center_cols={0},
 )
-para("", space_after=3)
-figure(SHOTS / "08-swagger.png",
-       "Figure 7.1: OpenAPI 3 contract rendered by Swagger UI at /docs.", width=6.05)
+figure(SHOTS / "08-swagger.png", "Figure 7.1: OpenAPI 3 contract in Swagger UI at /docs.", width=4.2)
 para(
-    "The generated document is not decoration: it is produced from the same Pydantic models that validate "
-    "requests, so a schema change appears in `/openapi.json` immediately. This is why the contract can be "
-    "trusted as documentation, unlike a hand-written endpoint list that drifts from the code."
-)
-para(
-    "**Limitation.** The document describes endpoints, payloads and response codes, but it does not express "
-    "the role rules that protect the HTML pages; those remain enforced in the session dependency and are "
-    "tested separately. The Settings page links to `/docs`, `/redoc` and `/openapi.json`, so the marker can "
-    "inspect the contract during the viva without reading the source."
+    "**Limitation.** The contract describes payloads and status codes but not the role rules protecting HTML "
+    "pages, which remain in the session dependency and are tested separately.",
+    size=9,
 )
 
 
 # --------------------------------------------------------------------------- #
-# 8. CI
+# 8. AI statement
 # --------------------------------------------------------------------------- #
-h1("8. Continuous Integration")
+h1("8. AI Tool Usage Statement")
 
 para(
-    "GitHub Actions is configured in `.github/workflows/ci.yml` to run on every push and pull request. The "
-    "workflow has two parallel jobs. The **quality** job installs the pinned dependencies, runs `ruff`, runs "
-    "`mypy`, executes the 140-test suite with coverage, and enforces the 85% statement-coverage gate. The "
-    "**Selenium** job installs Chrome and runs the browser smoke test against a throw-away SQLite database."
+    "AI tools supported the project: an assistant helped scaffold boilerplate, draft documentation, suggest "
+    "test cases and review edge cases such as discount capping and void restoration. Every suggestion was "
+    "read, run and edited; the test suite was executed locally and design decisions were made deliberately."
 )
 para(
-    "The pipeline is green on `main` for the v1.0.1 release commit (`0720554`). The two jobs typically take "
-    "about two minutes (quality) and one minute (Selenium). The CI run is shown below; the two job names are "
-    "`Lint, type-check and unit tests` and `Selenium smoke test`."
-)
-figure(SHOTS / "09-ci.png", "Figure 8.1: Green CI run on main, with both jobs successful.", width=6.0)
-para(
-    "Continuous integration is part of the deliverable rather than an afterthought: it makes the test evidence "
-    "reproducible and prevents a change from reaching `develop` or `main` while the suite is red."
+    "**Git/GitHub execution.** At my explicit request, branching, commits, pull requests, the two review "
+    "threads, the conflict resolution and the releases were executed with AI assistance. The workflow and "
+    "review scenarios were chosen by me, the history is real and inspectable, and I am responsible for "
+    "explaining it. No commit, branch, PR or review was fabricated."
 )
 
 
 # --------------------------------------------------------------------------- #
-# 9. AI statement
+# 9. Learning log
 # --------------------------------------------------------------------------- #
-h1("9. AI Tool Usage Statement")
-
-para(
-    "AI tools were used as supporting resources during the development of this project. I used an AI coding "
-    "assistant to scaffold boilerplate, draft and improve documentation, suggest test cases, and help "
-    "troubleshoot development issues. It was also used as a review aid to spot edge cases such as discount "
-    "capping and void stock restoration."
-)
-para(
-    "AI-generated suggestions were not accepted without verification. Every generated file was read, run and "
-    "edited; the test suite was executed locally; failures were diagnosed and fixed. Design decisions — two "
-    "roles, integer-cent money, four discount strategies, paid/unpaid/void invoices, and SQLite for a "
-    "single-shop prototype — were made deliberately and are documented with their rationale."
-)
-para(
-    "**Git/GitHub execution disclosure.** At my explicit request, the final Git workflow (branching, commits, "
-    "pull requests, the two review threads, the merge-conflict resolution and the v1.0.0/v1.0.1 releases) was "
-    "executed with AI assistance. The workflow and review scenarios were chosen by me, and the history is "
-    "real and inspectable. I am responsible for understanding and explaining the branch graph, the review "
-    "decisions and the conflict resolution during the viva. If the course requires the Git evidence to be "
-    "typed personally, the documented steps in `docs/GIT_WORKFLOW.md` can be re-run from a fork."
-)
-para(
-    "**Integrity note.** AI was not used to fabricate commit history. Every commit, branch, pull request, "
-    "review thread and merge in the repository is an actual GitHub object. Where the work is self-reviewed or "
-    "AI-assisted, the report says so explicitly rather than presenting it as unaided peer work."
-)
-
-
-# --------------------------------------------------------------------------- #
-# 10. Learning log
-# --------------------------------------------------------------------------- #
-h1("10. Learning Log")
+h1("9. Learning Log")
 
 table(
     ["Week", "Activity", "What I learned"],
     [
-        ["1", "Requirements, scope and process", "Naming non-goals prevented scope creep. Writing requirements revealed enough unknowns to reject Waterfall."],
-        ["2", "Architecture and money", "Integer cents plus Decimal rounding removed a class of billing bugs. Moving SQL into repositories made service tests readable."],
-        ["3", "Design patterns", "Patterns earn their place only where change already hurts. Observer was the most interesting and the most dangerous trade-off."],
-        ["4", "TDD and invariants", "Writing the insufficient-stock test first exposed a missing transaction boundary. Voiding became a reversal, not a delete."],
-        ["5", "UI, API and OpenAPI", "The cart must be server-authoritative. Typed schemas keep the OpenAPI contract honest."],
-        ["6", "Selenium and CI", "A \"browser bug\" was a test-design bug: the selector matched the sidebar logout button. Coverage is evidence with boundaries."],
-        ["7", "Documentation and viva", "Explaining the design exposed weak spots. If I cannot explain a piece, it is not finished."],
+        ["1", "Requirements and scope", "Naming non-goals prevented scope creep and ruled out Waterfall."],
+        ["2", "Architecture and money", "Integer cents plus Decimal rounding removed a class of billing bugs."],
+        ["3", "Design patterns", "Patterns earn their place only where change already hurts; Observer has a real cost."],
+        ["4", "TDD and invariants", "Writing the stock test first exposed a missing transaction boundary."],
+        ["5", "UI, API and OpenAPI", "The cart must be server-authoritative; typed schemas keep the contract honest."],
+        ["6", "Selenium and CI", "A \"browser bug\" was a test-design bug; coverage is evidence with boundaries."],
+        ["7", "Docs and viva", "If I cannot explain a piece, it is not finished."],
     ],
-    widths=[0.45, 1.7, 4.12],
-    font_size=8.6,
+    widths=[0.45, 1.7, 4.32],
+    font_size=8.2,
     align_center_cols={0},
 )
-para("", space_after=4)
-para("**Skills gained through the project:**", space_after=2)
-for item in [
-    "Designing layered Python web applications with FastAPI, SQLAlchemy and Jinja2.",
-    "Modelling money safely and enforcing business invariants in one place.",
-    "Applying and, more importantly, justifying design patterns with rejected alternatives.",
-    "Writing test-first service code with fixtures, fakes, mocks and measured coverage.",
-    "Automating a real browser flow with Selenium and wiring it into CI.",
-    "Creating feature branches, pull requests, reviews, a real merge conflict and releases.",
-    "Documenting and defending an API with OpenAPI/Swagger and a design document.",
-]:
-    bullet(item)
-
-para("**What I would do differently.** Add an asynchronous event queue from day one, use a migration tool "
-     "(Alembic) instead of `create_all`, write the Selenium test alongside the first UI slice, add pagination "
-     "before the data grows, and obtain an independent reviewer for the pull requests.", size=10.5)
+para("**Skills gained:** layered FastAPI/SQLAlchemy design, safe money modelling, justified design patterns, "
+     "test-first service code with fakes and coverage, Selenium in CI, feature branches/PRs/reviews/conflicts, "
+     "and OpenAPI documentation.", size=9.5)
 
 
 # --------------------------------------------------------------------------- #
-# 11. Reflection
+# 10. Reflection
 # --------------------------------------------------------------------------- #
-h1("11. Reflection Essay")
+h1("10. Reflection Essay")
 
 para(
     "Before this project, I thought of \"finishing\" software as the moment the features ran. StockPilot "
@@ -1464,150 +1086,127 @@ para("(Word count: approximately 650 words.)", size=9, italic=True, color=GREY,
 
 
 # --------------------------------------------------------------------------- #
-# 12. Conclusion
+# 11. Conclusion
 # --------------------------------------------------------------------------- #
-h1("12. Conclusion and Future Improvements")
+h1("11. Conclusion and Future Improvements")
 
 para(
-    "StockPilot meets the brief. It covers the full SDLC, implements six functional modules with persistent "
-    "storage, uses five design patterns across three categories (each with a problem statement and a rejected "
-    "alternative), is developed test-first with mocked external boundaries and measured coverage, uses a real "
-    "feature-branch/pull-request/review/conflict Git workflow, and introduces OpenAPI/Swagger as a new tool. "
-    "The most valuable outcome is not the feature list but the discipline: money and stock invariants are "
-    "enforced in one place, change is absorbed by seams (Strategy, Repository, Observer), and the system can "
-    "be demonstrated and defended end to end."
+    "StockPilot meets the brief: full SDLC, six modules with persistent data, five patterns across three "
+    "categories (each with a problem and rejected alternative), test-first development with mocks and measured "
+    "coverage, a real feature-branch/review/conflict Git workflow, and OpenAPI as the new tool. The durable "
+    "outcome is the discipline: money and stock invariants live in one place, and change is absorbed by seams."
 )
-para(
-    "Future improvements are clear. Add an asynchronous event queue and an outbox so notifications cannot be "
-    "lost after commit. Replace `create_all` with Alembic migrations. Add pagination and filtering to product "
-    "and invoice lists. Extend role-based access control and add audit logging for administrative changes. "
-    "Broaden the test suite, especially UI error branches and concurrency, and obtain an independent reviewer "
-    "for pull requests. Finally, introduce real payment and email integrations behind the seams that already "
-    "exist, rather than scattering them through the domain."
-)
+para("**Future work:**", space_after=2)
+for item in [
+    "Asynchronous events with an outbox so notifications cannot be lost after commit.",
+    "Alembic migrations instead of `create_all`; pagination and filtering on list pages.",
+    "Broader UI/concurrency tests and an independent reviewer for pull requests.",
+    "Real payment and email integrations behind the existing seams.",
+]:
+    bullet(item)
 
 
 # --------------------------------------------------------------------------- #
-# 13. References
+# 12. References
 # --------------------------------------------------------------------------- #
-h1("13. References")
+h1("12. References")
 references = [
-    "Gamma, E., Helm, R., Johnson, R., & Vlissides, J. (1994). *Design Patterns: Elements of Reusable "
-    "Object-Oriented Software*. Addison-Wesley.",
+    "Gamma, E., Helm, R., Johnson, R., & Vlissides, J. (1994). *Design Patterns*. Addison-Wesley.",
     "Fowler, M. (2002). *Patterns of Enterprise Application Architecture*. Addison-Wesley.",
     "Beck, K. (2002). *Test-Driven Development: By Example*. Addison-Wesley.",
     "Sommerville, I. (2016). *Software Engineering* (10th ed.). Pearson.",
     "FastAPI documentation. https://fastapi.tiangolo.com/",
     "SQLAlchemy 2.0 documentation. https://docs.sqlalchemy.org/",
     "OpenAPI Specification 3.1. https://spec.openapis.org/oas/latest.html",
-    "pytest documentation. https://docs.pytest.org/",
-    "Selenium documentation. https://www.selenium.dev/documentation/",
-    "Git documentation. https://git-scm.com/doc",
     "GitHub Actions documentation. https://docs.github.com/actions",
-    "Conventional Commits. https://www.conventionalcommits.org/",
 ]
 for idx, ref in enumerate(references, 1):
     p = doc.add_paragraph()
     p.paragraph_format.left_indent = Inches(0.3)
     p.paragraph_format.first_line_indent = Inches(-0.3)
-    p.paragraph_format.space_after = Pt(4)
-    add_rich(p, f"[{idx}]  {ref}", size=9.5)
+    p.paragraph_format.space_after = Pt(2)
+    add_rich(p, f"[{idx}]  {ref}", size=9)
 
 
 # --------------------------------------------------------------------------- #
-# 14. Appendix
+# 13. Appendix
 # --------------------------------------------------------------------------- #
-h1("14. Appendix: Evidence Checklist and Quick Reference")
+h1("13. Appendix: Evidence Checklist and Quick Reference")
 
-h2("14.1 Submission Evidence Checklist")
+h2("13.1 Evidence Checklist")
 for item in [
     "Public repository with a clear README: https://github.com/redoanahmed99/stockpilot",
-    "Consistent branch naming: feature/*, docs/* and chore/* (short-lived branches).",
-    "17 project pull requests, each with a description and test evidence.",
-    "Accepted review: PR #10 (failed-login session test), commit 2418342.",
-    "Rejected/revised review: PR #8 (server-side reporting kept), commit f60d318.",
+    "Consistent branch naming: feature/*, docs/* and chore/* with Conventional Commits.",
+    "17 project pull requests plus the docs PR, each with description and test evidence.",
+    "Accepted review: PR #10, commit 2418342. Rejected/revised review: PR #8, commit f60d318.",
     "Real merge conflict and resolution: PR #14, merge commit 803feee.",
-    "Meaningful Conventional Commits and annotated releases (v1.0.0, v1.0.1, documentation release v1.0.2).",
     "140 passing tests; 94% statement / 92% branch coverage; ruff and mypy clean.",
-    "Green GitHub Actions run on main (quality + Selenium jobs): Figure 8.1.",
-    "OpenAPI/Swagger documentation at /docs, /redoc and /openapi.json.",
-    "Application screenshots in docs/screenshots and diagrams in docs/figures.",
-    "Report, learning log, reflection essay and viva pack included in docs/.",
-    "AI use and Git-execution assistance disclosed in §9 and in the README.",
+    "Green GitHub Actions run on main (quality + Selenium): Figure 5.1.",
+    "OpenAPI/Swagger at /docs, /redoc and /openapi.json; screenshots in docs/screenshots.",
+    "Report, learning log, reflection essay and viva pack in docs/.",
+    "AI use and Git-execution assistance disclosed in section 8 and the README.",
 ]:
-    bullet(item, size=10)
-para(
-    "**Manual items still recommended before submission:** capture the repository's own Actions/PR pages if "
-    "the marker requires fresh screenshots (the committed ones are real captures), rehearse the live demo, and "
-    "have an answer ready for every design decision in the viva.",
-    size=10,
-)
+    bullet(item, size=9.5)
 
-h2("14.2 Demo Accounts and How to Run")
+h2("13.2 Demo Accounts and Run")
 code_block(
     "cd stockpilot\n"
-    ".\\\\.venv\\\\Scripts\\\\Activate.ps1\n"
+    ".\\.venv\\Scripts\\Activate.ps1\n"
     "python seed.py --reset\n"
     "python run.py\n\n"
     "Admin: admin@stockpilot.local / Admin@123\n"
-    "Staff: staff@stockpilot.local / Staff@123"
-)
-para(
-    "The application then runs at http://127.0.0.1:8000, with interactive API documentation at "
-    "http://127.0.0.1:8000/docs. The test suite and the screenshot scripts are documented in the README.",
-    size=10,
+    "Staff: staff@stockpilot.local / Staff@123\n"
+    "Docs:  http://127.0.0.1:8000/docs"
 )
 
-h2("14.3 Project Pull-Request Index")
+h2("13.3 Project Pull-Request Index")
 pr_rows = [
     ["#1", "feat(data): ORM model and repository layer", "feature/data-model", "69b8b03"],
     ["#2", "feat(auth): sessions and role-based access", "feature/auth-sessions", "434b6c8"],
     ["#3", "feat(catalog): products and categories", "feature/catalog", "a7f21af"],
-    ["#4", "feat(patterns): factory, strategy and observer infrastructure", "feature/patterns-events", "d35fffe"],
+    ["#4", "feat(patterns): factory, strategy and observer", "feature/patterns-events", "d35fffe"],
     ["#5", "feat(inventory): stock movements and low-stock alerts", "feature/inventory", "c604eef"],
     ["#6", "feat(customers): customer records", "feature/customers", "71ee892"],
-    ["#7", "feat(sales): invoicing with discounts, VAT and stock rollback", "feature/sales-invoicing", "04cb262"],
+    ["#7", "feat(sales): invoicing with discounts, VAT and rollback", "feature/sales-invoicing", "04cb262"],
     ["#8", "feat(reports): dashboard and sales reporting", "feature/reports-dashboard", "007842a"],
     ["#9", "feat(api): documented JSON API via OpenAPI", "feature/openapi-api", "9d9714a"],
-    ["#10", "feat(app): wire the application and add end-to-end web tests", "feature/app-wiring", "db363d7"],
+    ["#10", "feat(app): wire the application and add web tests", "feature/app-wiring", "db363d7"],
     ["#11", "ci: lint, coverage gate and Selenium smoke test", "chore/ci-tooling", "fd14220"],
-    ["#12", "docs: submission report, reflection, viva pack and README", "docs/submission", "508bbc9"],
+    ["#12", "docs: report, reflection, viva pack and README", "docs/submission", "508bbc9"],
     ["#13", "docs: reword tagline (A)", "docs/tagline-a", "bbacd11"],
-    ["#14", "docs: reword tagline (B) — conflict resolved in 803feee", "docs/tagline-b", "936a327"],
+    ["#14", "docs: reword tagline (B) — resolved in 803feee", "docs/tagline-b", "936a327"],
     ["#15", "release: StockPilot v1.0.0", "develop → main", "2d14d9d"],
-    ["#16", "docs(screenshots): captured application screens and capture script", "docs/screenshots", "d70df4f"],
-    ["#17", "release: StockPilot v1.0.1 (screenshots)", "develop → main", "0720554"],
+    ["#16", "docs(screenshots): application screens and script", "docs/screenshots", "d70df4f"],
+    ["#17", "release: StockPilot v1.0.1", "develop → main", "0720554"],
 ]
-table(["PR", "Title", "Branch", "Merge"], pr_rows, widths=[0.45, 3.65, 1.65, 0.52],
-      font_size=7.8, align_center_cols={0, 3})
+table(["PR", "Title", "Branch", "Merge"], pr_rows, widths=[0.45, 3.9, 1.5, 0.62],
+      font_size=7.2, align_center_cols={0, 3})
 para(
-    "PR #1–#17 delivered the application through v1.0.1. This report, its diagrams and the GitHub evidence "
-    "captures are added in the `docs/lab-report` pull request and published as v1.0.2; that final docs PR is "
-    "not part of the application-delivery index above.",
-    size=9,
+    "PR #1-#17 delivered the application through v1.0.1. This report, its diagrams and the captures ship in "
+    "the `docs/lab-report` PR as v1.0.2. Repository: https://github.com/redoanahmed99/stockpilot  ·  "
+    "Releases: https://github.com/redoanahmed99/stockpilot/releases",
+    size=8.5,
 )
 
-h2("14.4 Viva Quick Reference")
+h2("13.4 Viva Quick Reference")
 table(
-    ["Pattern", "Problem it solves", "Rejected alternative"],
+    ["Question", "Short answer"],
     [
-        ["Singleton", "One database engine and one event bus per process; test hooks.", "Import-time global variables."],
-        ["Factory", "Validated construction of invoices, lines and movements.", "Validation inside ORM constructors."],
-        ["Repository", "Keeps SQL out of services; makes business logic testable.", "Active Record models."],
-        ["Observer", "Decouples notifications/logging from the sales transaction.", "Direct calls from SalesService."],
-        ["Strategy", "Extensible discount policy without an if/elif chain.", "A single long if/elif function."],
+        ["Why integer cents?", "Binary floats cannot represent 0.10; cents make totals exact and rounding explicit."],
+        ["Why five patterns?", "Each removes a change that already hurt: construction, queries, discounts, events, one engine."],
+        ["Is Observer free?", "No: handlers are synchronous, so a slow handler delays the request after commit."],
+        ["Why reject JS aggregation?", "It would duplicate money rules in the browser and make them untestable server-side."],
+        ["What did the conflict teach?", "Two branches editing one line need a human decision, not a forced overwrite."],
+        ["Weakest coverage?", "UI error branches; the main paths are covered by test_web.py, but edge pages are thin."],
     ],
-    widths=[0.95, 3.2, 2.12],
-    font_size=8.3,
-)
-para("", space_after=4)
-para(
-    "**Repository:** https://github.com/redoanahmed99/stockpilot  \n"
-    "**Releases:** https://github.com/redoanahmed99/stockpilot/releases  \n"
-    "**Pull requests:** https://github.com/redoanahmed99/stockpilot/pulls?q=is%3Apr",
-    size=9.5,
+    widths=[1.75, 4.72],
+    font_size=8.2,
 )
 
+
+# --------------------------------------------------------------------------- #
+# Save
+# --------------------------------------------------------------------------- #
 expected = [title for _, title in TOC_ENTRIES]
 if HEADINGS != expected:
     missing = [h for h in HEADINGS if h not in expected]
