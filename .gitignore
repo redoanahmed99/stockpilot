@@ -49,3 +49,6 @@ Thumbs.db
 _seedtest.db
 _livetest.db
 _e2edbg.db
+
+# Report build scratch
+docs/submission/toc_pages.json
