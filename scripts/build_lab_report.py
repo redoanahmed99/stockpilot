@@ -1581,7 +1581,7 @@ pr_rows = [
 table(["PR", "Title", "Branch", "Merge"], pr_rows, widths=[0.45, 3.65, 1.65, 0.52],
       font_size=7.8, align_center_cols={0, 3})
 para(
-    "PR #1?#17 delivered the application through v1.0.1. This report, its diagrams and the GitHub evidence "
+    "PR #1–#17 delivered the application through v1.0.1. This report, its diagrams and the GitHub evidence "
     "captures are added in the `docs/lab-report` pull request and published as v1.0.2; that final docs PR is "
     "not part of the application-delivery index above.",
     size=9,
