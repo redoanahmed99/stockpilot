@@ -213,12 +213,25 @@ assignment evidence.
 
 | Document | Purpose |
 | --- | --- |
+| [`docs/submission/StockPilot_Lab_Report.pdf`](docs/submission/StockPilot_Lab_Report.pdf) | Final lab report (PDF, 15 pages) |
+| [`docs/submission/StockPilot_Lab_Report.docx`](docs/submission/StockPilot_Lab_Report.docx) | Editable lab report (DOCX) |
 | [`docs/REPORT.md`](docs/REPORT.md) | Full engineering report (SDLC, architecture, patterns, UML, testing) |
 | [`docs/LEARNING_LOG.md`](docs/LEARNING_LOG.md) | Weekly learning log |
 | [`docs/REFLECTION.md`](docs/REFLECTION.md) | 500–700 word reflection essay (649 words) |
 | [`docs/VIVA.md`](docs/VIVA.md) | Viva questions, model answers and demo script |
 | [`docs/GIT_WORKFLOW.md`](docs/GIT_WORKFLOW.md) | Branch/PR/conflict playbook |
 | [`docs/screenshots/`](docs/screenshots/README.md) | Screenshot checklist for submission |
+| [`docs/figures/`](docs/figures/) | Rendered architecture, ER, UML, sequence and state diagrams |
+
+The lab report and PDF are generated from the real project evidence:
+
+```powershell
+# DOCX only
+python scripts/build_lab_report.py
+
+# DOCX + refreshed TOC + PDF (needs Microsoft Word)
+powershell -ExecutionPolicy Bypass -File scripts/export_lab_report.ps1
+```
 
 ---
 
