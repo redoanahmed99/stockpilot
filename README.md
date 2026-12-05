@@ -162,7 +162,7 @@ stockpilot/
 │   └── static/               # CSS + cart JavaScript
 ├── tests/                    # unit, service, API and HTML-flow tests
 ├── scripts/e2e_smoke.py      # Selenium smoke test
-├── docs/                     # report, reflection, viva, git workflow
+├── docs/                     # report, reflection, git workflow
 ├── seed.py                   # demo data
 ├── run.py                    # dev server entry point
 ├── requirements.txt
@@ -218,20 +218,9 @@ assignment evidence.
 | [`docs/REPORT.md`](docs/REPORT.md) | Full engineering report (SDLC, architecture, patterns, UML, testing) |
 | [`docs/LEARNING_LOG.md`](docs/LEARNING_LOG.md) | Weekly learning log |
 | [`docs/REFLECTION.md`](docs/REFLECTION.md) | 500–700 word reflection essay (649 words) |
-| [`docs/VIVA.md`](docs/VIVA.md) | Viva questions, model answers and demo script |
 | [`docs/GIT_WORKFLOW.md`](docs/GIT_WORKFLOW.md) | Branch/PR/conflict playbook |
-| [`docs/screenshots/`](docs/screenshots/README.md) | Screenshot checklist for submission |
-| [`docs/figures/`](docs/figures/) | Rendered architecture, ER, UML, sequence and state diagrams |
 
-The lab report and PDF are generated from the real project evidence:
-
-```powershell
-# DOCX only
-python scripts/build_lab_report.py
-
-# DOCX + refreshed TOC + PDF (needs Microsoft Word)
-powershell -ExecutionPolicy Bypass -File scripts/export_lab_report.ps1
-```
+The final lab report is committed in [`docs/submission/`](docs/submission/) as both PDF and DOCX.
 
 ---
 

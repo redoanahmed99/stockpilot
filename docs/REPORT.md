@@ -705,17 +705,9 @@ stateDiagram-v2
 4. Mark paid → reports update (revenue, best sellers).
 5. `/docs` → try `GET /api/products` from Swagger.
 
-The application screens (01–08) are committed in `docs/screenshots/` and can be regenerated
-with `python scripts/capture_screenshots.py`. The GitHub UI evidence (09–10) is captured from
-the Actions tab and PR threads #10 and #8.
-
-| Dashboard | New sale with a 10% discount |
-| --- | --- |
-| ![Dashboard](screenshots/02-dashboard.png) | ![New sale](screenshots/05-sale-new.png) |
-
-| Reports | Swagger UI |
-| --- | --- |
-| ![Reports](screenshots/07-reports.png) | ![Swagger](screenshots/08-swagger.png) |
+The captured application screens and the GitHub UI evidence are included in the final lab
+report at [`submission/StockPilot_Lab_Report.pdf`](submission/StockPilot_Lab_Report.pdf).
+The same screens can be reproduced live by seeding the demo data and running the app.
 
 ---
 
@@ -948,5 +940,5 @@ Use this checklist before submitting/demoing:
 - [ ] Screenshots of dashboard, product, sale, reports, `/docs`.
 - [ ] Report (this file), learning log, and reflection essay included.
 - [ ] Live demo rehearsed: login → product → sale → report → `/docs`.
-- [ ] Viva prep reviewed (`docs/VIVA.md`).
+- [ ] Viva prep reviewed (quick-reference appendix in the lab report).
 - [ ] AI use disclosed and every part explainable by the student.
